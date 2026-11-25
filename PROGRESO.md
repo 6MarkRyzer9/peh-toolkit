@@ -49,6 +49,15 @@
   - Ahora `intentarCerrar` no hace nada si la sesión ya se cerró, y el botón se deshabilita apenas se confirma. Si el navegador no deja guardar, el botón se vuelve a habilitar para reintentar.
   - Prueba nueva en `tests/almacen.test.js`: un segundo cierre, con otros datos, se rechaza y deja un solo registro sin cambios (61 en total). Se comprobó que la prueba falla si se quita la guarda del almacén.
   - Verificado en el navegador: el doble toque no deja errores y queda un solo registro; una sesión nueva vuelve a habilitar el botón al marcar los cuatro criterios; con el almacenamiento lleno, la sesión sigue abierta y el botón habilitado.
+- Tarea 3 (punto 2.6 b): fechas con la hora local y su desfase.
+  - Las sesiones nuevas guardan sus fechas como `2026-11-25T17:24:03-03:00` (antes, `2026-11-25T20:24:03.000Z`). Es el mismo instante, pero el CSV y el JSON muestran la hora que vio quien evaluaba. Lo mismo para la fecha del banco importado y la del respaldo.
+  - `js/fechas.js` (nuevo, funciones puras): `fechaHoraLocal`, `diaLocal` y `compararFechas`. El service worker lo guarda para funcionar sin internet (versión v3).
+  - Error corregido: el nombre del archivo exportado tomaba el día en UTC, y una sesión cerrada desde las 21:00 salía con el día siguiente. Pasaba en el resultado y en el historial.
+  - El historial ordena por instante y no por texto, porque conviven fechas viejas con «Z» y nuevas con desfase.
+  - Las sesiones guardadas antes del cambio conservan su fecha con «Z»: se muestran, filtran y ordenan bien, y se exportan tal cual (es el mismo instante).
+  - Una prueba fija el orden de las columnas de la tabla 1; las nuevas irán al final, como pidió el cliente.
+  - 10 pruebas nuevas (71 en total). No dependen de la zona horaria del computador: pasan con la de Chile, UTC, India, Kiribati (UTC+14) y Samoa Americana (UTC−11). Se comprobó que detectan cuatro errores introducidos a propósito.
+  - Verificado en el navegador: crear, cerrar y exportar guardan `-03:00`; la pantalla muestra la hora local; una sesión de las 22:30 se exporta con el día correcto; el historial ordena bien una mezcla de fechas viejas y nuevas, y el filtro por día las incluye; el respaldo con almacenamiento lleno también usa la hora local.
 
 ## Pendiente
 
@@ -61,6 +70,6 @@
 
 ## Siguiente paso
 
-Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0); en esa respuesta, pedirle que valide la versión ampliada de C3. Seguir con la tarea 3 (fechas con la zona horaria local). Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
+Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0); en esa respuesta, pedirle que valide la versión ampliada de C3. Seguir con la tarea 4 (código del evaluado generado solo). Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
 
 Nota técnica: después de un cambio, el navegador puede seguir usando módulos JS viejos de su caché (sobre todo cuando el service worker se está actualizando, o con el servidor local de Python, que no indica cómo cachear), e incluso mostrar un error tipo «does not provide an export named …». Se resuelve recargando con Ctrl+Shift+R.

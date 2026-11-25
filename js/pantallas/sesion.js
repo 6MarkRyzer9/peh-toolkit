@@ -10,6 +10,7 @@ import { CRITERIOS, calcularVeredicto } from '../motor.js';
 import { guardarMarca, cerrarSesion, pausarSesion, ErrorAlmacenamiento } from '../almacen.js';
 import { cargarPreguntas, cargarMicroguias, TIPOS_LIPMAN } from '../banco.js';
 import { generarJson, descargarArchivo } from '../exportar.js';
+import { fechaHoraLocal } from '../fechas.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
 
 export const NOMBRES_CRITERIOS = {
@@ -291,7 +292,7 @@ function ofrecerRespaldo(error, resultado) {
   }
   const respaldo = {
     ...sesion,
-    fechaCierre: new Date().toISOString(),
+    fechaCierre: fechaHoraLocal(),
     peh: resultado.peh,
     criteriosFallidos: resultado.fallidos,
   };

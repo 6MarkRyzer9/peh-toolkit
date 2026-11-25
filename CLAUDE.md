@@ -37,13 +37,14 @@ peh-toolkit/
 │   ├── almacen.js        guardar y leer sesiones
 │   ├── banco.js          cargar preguntas y micro-guías
 │   ├── exportar.js       CSV y JSON
+│   ├── fechas.js         hora local con su desfase (función pura)
 │   ├── fisica.js         resorte amortiguado (función pura)
 │   ├── tactil.js         respuesta táctil con resortes (Liquid Glass)
 │   └── pantallas/        crear-sesion.js, sesion.js, resultado.js, historial.js, acerca.js, banco-preguntas.js
 ├── data/banco.json       preguntas por contexto y tipo Lipman
 ├── data/microguias.json  condiciones de 1 y 0 por criterio
 ├── iconos/icono.svg      ícono de la PWA
-├── tests/                motor, almacen, exportar, banco y fisica (*.test.js)
+├── tests/                motor, almacen, exportar, banco, fisica y fechas (*.test.js)
 ├── manifest.webmanifest
 ├── service-worker.js
 ├── docs/                 ERS y plan (no se publican en la app)
@@ -68,7 +69,8 @@ calcularVeredicto(valores)
 
 ## Exportación
 - CSV en UTF-8 con BOM y separador `;` (abre directo en Excel con configuración chilena). Una fila por sesión: `id_sesion; codigo_evaluado; contexto; fecha_inicio; fecha_cierre; c1; c2; c3; c4; peh; criterios_fallidos`.
-- Fechas en ISO 8601. JSON con los mismos campos.
+- Fechas en ISO 8601 con la hora local y su desfase, por ejemplo `2026-12-01T10:15:30-03:00` (`js/fechas.js`). Las sesiones guardadas antes del 25-11-2026 conservan su fecha en UTC («Z»). JSON con los mismos campos.
+- El orden de las columnas es fijo: las columnas nuevas van al final.
 
 ## Pantallas
 Base visual: el prototipo de Claude Design del equipo, versión móvil (Neumorphism). No se cambia su aspecto en reposo (colores, tipografía, espaciados, bordes ni sombras).

@@ -3,7 +3,7 @@
 // Así, con internet la app siempre está al día, y sin internet sigue
 // funcionando completa con la última versión descargada.
 
-const VERSION = 'peh-toolkit-v2';
+const VERSION = 'peh-toolkit-v3';
 
 // Todo lo que la app necesita para funcionar sin conexión.
 // Rutas relativas para que sirvan igual en local y en GitHub Pages.
@@ -18,6 +18,7 @@ const ARCHIVOS = [
   './js/almacen.js',
   './js/banco.js',
   './js/exportar.js',
+  './js/fechas.js',
   './js/pantallas/crear-sesion.js',
   './js/pantallas/sesion.js',
   './js/pantallas/resultado.js',

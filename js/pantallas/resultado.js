@@ -5,6 +5,7 @@
 import { CRITERIOS } from '../motor.js';
 import { cargarMicroguias, microguiaEnLinea } from '../banco.js';
 import { generarCsv, generarJson, descargarArchivo } from '../exportar.js';
+import { diaLocal } from '../fechas.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
 import { NOMBRES_CRITERIOS, crearVersionAmpliada } from './sesion.js';
 
@@ -30,8 +31,10 @@ export function iniciarPantallaResultado({ alNuevaSesion }) {
   });
 }
 
+// El nombre lleva el día local del cierre. Antes tomaba el día en UTC, y una
+// sesión cerrada de noche en Chile (desde las 21:00) salía con el día siguiente.
 function nombreArchivo(extension) {
-  const fecha = sesionMostrada.fechaCierre.slice(0, 10);
+  const fecha = diaLocal(sesionMostrada.fechaCierre);
   return `peh-sesion-${sesionMostrada.codigoEvaluado}-${fecha}.${extension}`;
 }
 

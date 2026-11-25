@@ -1,6 +1,7 @@
 // exportar.js — exportación de sesiones a CSV y JSON (RF-11).
 // CSV en UTF-8 con BOM y separador «;», para que Excel con configuración
-// regional chilena lo abra directo (HU-05). Fechas en ISO 8601.
+// regional chilena lo abra directo (HU-05). Fechas en ISO 8601, tal como se
+// guardaron: las nuevas, con la hora local y su desfase (fechas.js).
 // Las funciones que generan el contenido son puras, para probarlas con Node;
 // solo descargarArchivo toca el navegador.
 

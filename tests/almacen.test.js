@@ -14,6 +14,7 @@ import {
   descartarSesion,
   listarSesiones,
   filtrarHistorial,
+  guardarBancoImportado,
   ErrorAlmacenamiento,
 } from '../js/almacen.js';
 
@@ -96,6 +97,24 @@ test('cerrarSesion guarda veredicto y fecha, y la sesión deja de estar activa',
   assert.deepEqual(cerrada.criteriosFallidos, ['C3']);
   assert.ok(cerrada.fechaCierre);
   assert.equal(obtenerSesionActiva(), null);
+});
+
+test('las fechas se guardan con la hora local y su desfase (punto 2.6 b)', () => {
+  const formato = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/;
+  const antes = Date.now();
+
+  const { id, fechaInicio } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
+  for (const criterio of ['C1', 'C2', 'C3', 'C4']) {
+    guardarMarca(id, criterio, 1);
+  }
+  const { fechaCierre } = cerrarSesion(id, { peh: 1, criteriosFallidos: [] });
+  const { importadoEl } = guardarBancoImportado({ preguntas: [], nombreArchivo: 'banco.json' });
+
+  for (const fecha of [fechaInicio, fechaCierre, importadoEl]) {
+    assert.match(fecha, formato);
+    // Es el momento en que se guardó, al segundo.
+    assert.ok(Date.parse(fecha) >= antes - 1000 && Date.parse(fecha) <= Date.now());
+  }
 });
 
 test('cerrarSesion exige los cuatro criterios con valor (RN3)', () => {

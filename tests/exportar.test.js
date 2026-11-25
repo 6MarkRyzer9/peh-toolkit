@@ -51,6 +51,40 @@ test('el CSV tiene una fila por sesión con los campos en orden (tabla 1)', () =
   );
 });
 
+// Punto 2.6 b del cliente: el orden de la tabla 1 queda fijo y las columnas
+// nuevas se agregan al final, para no mover las existentes.
+test('las columnas de la tabla 1 van primero y en su orden', () => {
+  assert.deepEqual(COLUMNAS_CSV.slice(0, 11), [
+    'id_sesion',
+    'codigo_evaluado',
+    'contexto',
+    'fecha_inicio',
+    'fecha_cierre',
+    'c1',
+    'c2',
+    'c3',
+    'c4',
+    'peh',
+    'criterios_fallidos',
+  ]);
+});
+
+test('las fechas con desfase se exportan tal como se guardaron (punto 2.6 b)', () => {
+  const local = {
+    ...SESION_APROBADA,
+    fechaInicio: '2026-12-01T10:02:00-03:00',
+    fechaCierre: '2026-12-01T10:15:30-03:00',
+  };
+
+  const fila = generarCsv([local]).slice(1).split('\r\n')[1];
+  assert.equal(
+    fila,
+    'def-456;B1Z9;aula;2026-12-01T10:02:00-03:00;2026-12-01T10:15:30-03:00;1;1;1;1;1;',
+  );
+  const [registro] = JSON.parse(generarJson([local]));
+  assert.equal(registro.fecha_cierre, '2026-12-01T10:15:30-03:00');
+});
+
 test('un valor con punto y coma o comillas queda escapado según CSV', () => {
   const rara = { ...SESION_APROBADA, codigoEvaluado: 'A;B"C' };
 

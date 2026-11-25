@@ -20,7 +20,7 @@ El cliente declaró que aprobaría el MVP tal como está: **nada de esto condici
 | 0 | Responder al cliente y registrar los cambios | §4.3.3 | 1 h (equipo) | Ya | Pendiente |
 | 1 | Micro-guía de C3 con sus dos regímenes | 2.2 | 0,5 h | Antes del 29-11 | Hecha (25-11) |
 | 2 | Cierre a prueba de doble toque | 2.6 a | 0,25 h | Antes del 29-11 | Hecha (25-11) |
-| 3 | Fechas con la zona horaria local | 2.6 b | 0,5 h | Antes del 29-11 | Pendiente |
+| 3 | Fechas con la zona horaria local | 2.6 b | 0,5 h | Antes del 29-11 | Hecha (25-11) |
 | 4 | Código del evaluado generado solo | 2.4 y parte de 2.5 | 1–1,5 h | Antes del 29-11 | Pendiente |
 | 5 | Textos: datos, RN7 y pausas | 2.7, 2.3 y 2.6 c | 0,75–1 h | Antes del 29-11 | Pendiente |
 | 6 | Sesiones retomables con lo que les falta | 2.1, paso 7 | 0,25–0,5 h | Antes del 29-11 | Pendiente |
