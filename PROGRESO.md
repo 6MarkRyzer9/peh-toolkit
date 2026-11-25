@@ -44,6 +44,11 @@
   - El texto se inserta con `textContent`, nunca como HTML.
   - 4 pruebas nuevas en `tests/banco.test.js` (60 en total).
   - Verificado en el navegador a 360 px: sin desplazamiento horizontal, la fila «Versión ampliada» mide 44 px de alto y no hay errores en la consola.
+- Tarea 2 (punto 2.6 a): cierre a prueba de doble toque.
+  - Antes del cambio se reprodujo el problema: un segundo toque en «Cerrar sesión» dejaba un error en la consola. Nunca creó un segundo registro, porque el cierre actualiza el mismo registro y el almacén rechaza cerrar dos veces.
+  - Ahora `intentarCerrar` no hace nada si la sesión ya se cerró, y el botón se deshabilita apenas se confirma. Si el navegador no deja guardar, el botón se vuelve a habilitar para reintentar.
+  - Prueba nueva en `tests/almacen.test.js`: un segundo cierre, con otros datos, se rechaza y deja un solo registro sin cambios (61 en total). Se comprobó que la prueba falla si se quita la guarda del almacén.
+  - Verificado en el navegador: el doble toque no deja errores y queda un solo registro; una sesión nueva vuelve a habilitar el botón al marcar los cuatro criterios; con el almacenamiento lleno, la sesión sigue abierta y el botón habilitado.
 
 ## Pendiente
 
@@ -56,6 +61,6 @@
 
 ## Siguiente paso
 
-Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0); en esa respuesta, pedirle que valide la versión ampliada de C3. Seguir con la tarea 2 (cierre a prueba de doble toque). Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
+Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0); en esa respuesta, pedirle que valide la versión ampliada de C3. Seguir con la tarea 3 (fechas con la zona horaria local). Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
 
 Nota técnica: después de un cambio, el navegador puede seguir usando módulos JS viejos de su caché (sobre todo cuando el service worker se está actualizando, o con el servidor local de Python, que no indica cómo cachear), e incluso mostrar un error tipo «does not provide an export named …». Se resuelve recargando con Ctrl+Shift+R.

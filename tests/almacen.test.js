@@ -117,6 +117,24 @@ test('una sesión cerrada es inmutable (RN4)', () => {
   assert.throws(() => descartarSesion(id), /RN4/);
 });
 
+test('un doble toque al cerrar deja un solo registro, sin cambios (punto 2.6 a)', () => {
+  const { id } = crearSesion({ contexto: 'catedra', codigoEvaluado: 'A7K2' });
+  for (const criterio of ['C1', 'C2', 'C4']) {
+    guardarMarca(id, criterio, 1);
+  }
+  guardarMarca(id, 'C3', 0);
+  const primera = cerrarSesion(id, { peh: 0, criteriosFallidos: ['C3'] });
+
+  // El segundo cierre (con otros datos, para notar cualquier cambio) se rechaza.
+  assert.throws(() => cerrarSesion(id, { peh: 1, criteriosFallidos: [] }), /RN4/);
+
+  const registros = listarSesiones().filter((sesion) => sesion.id === id);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].peh, 0);
+  assert.deepEqual(registros[0].criteriosFallidos, ['C3']);
+  assert.equal(registros[0].fechaCierre, primera.fechaCierre);
+});
+
 test('pausarSesion conserva las marcas y la sesión deja de estar en curso', () => {
   const { id } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
   guardarMarca(id, 'C1', 1);

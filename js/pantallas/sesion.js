@@ -240,7 +240,13 @@ function marcar(criterio, valor) {
 // CU-07: pide confirmar, calcula el veredicto con el motor y guarda la
 // sesión como registro inmutable. Solo procede con los cuatro criterios
 // marcados (RN3): antes de eso el botón está deshabilitado.
+// A prueba de doble toque (punto 2.6 a del cliente): si la sesión ya se
+// cerró no hace nada, y el botón se deshabilita apenas se confirma. Además,
+// el almacén rechaza un segundo cierre de la misma sesión (RN4).
 function intentarCerrar() {
+  if (!sesion) {
+    return;
+  }
   const resultado = calcularVeredicto(sesion.marcas);
   if (!resultado.completo) {
     return;
@@ -251,6 +257,8 @@ function intentarCerrar() {
   if (!seguro) {
     return;
   }
+  const botonCerrar = document.querySelector('#boton-cerrar');
+  botonCerrar.disabled = true;
   let cerrada;
   try {
     cerrada = cerrarSesion(sesion.id, {
@@ -261,6 +269,8 @@ function intentarCerrar() {
     if (!(error instanceof ErrorAlmacenamiento)) {
       throw error;
     }
+    // No se pudo guardar: la sesión sigue abierta y se puede volver a intentar.
+    botonCerrar.disabled = false;
     ofrecerRespaldo(error, resultado);
     return;
   }
