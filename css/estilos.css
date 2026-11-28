@@ -150,13 +150,54 @@ button:disabled {
   padding: 14px 16px;
 }
 
+/* Código del evaluado (puntos 2.4 y 2.5 del cliente). En «Crear sesión», el
+   campo con «Otro código» al lado; en la sesión y en el resultado, destacado
+   con «Copiar». Usa la misma tarjeta, el mismo campo y el mismo botón suave. */
+
+.codigo-entrada {
+  display: flex;
+  gap: 10px;
+}
+
+.codigo-entrada input {
+  flex: 1;
+  min-width: 0;
+}
+
+.codigo-entrada button {
+  flex-shrink: 0;
+}
+
+.codigo-destacado {
+  margin-bottom: 16px;
+}
+
+.codigo-fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Letra monoespaciada y separada, para leerlo o dictarlo sin confusiones. */
+.codigo-valor {
+  display: block;
+  margin-top: 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
 /* Pantalla de sesión */
 
 .pregunta {
   margin-bottom: 16px;
 }
 
-.pregunta-tipo {
+/* La etiqueta del código destacado usa el mismo estilo que el tipo de pregunta. */
+.pregunta-tipo,
+.codigo-etiqueta {
   display: block;
   font-size: 0.8rem;
   font-weight: 600;

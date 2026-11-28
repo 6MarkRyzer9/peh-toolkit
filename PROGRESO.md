@@ -58,18 +58,27 @@
   - Una prueba fija el orden de las columnas de la tabla 1; las nuevas irán al final, como pidió el cliente.
   - 10 pruebas nuevas (71 en total). No dependen de la zona horaria del computador: pasan con la de Chile, UTC, India, Kiribati (UTC+14) y Samoa Americana (UTC−11). Se comprobó que detectan cuatro errores introducidos a propósito.
   - Verificado en el navegador: crear, cerrar y exportar guardan `-03:00`; la pantalla muestra la hora local; una sesión de las 22:30 se exporta con el día correcto; el historial ordena bien una mezcla de fechas viejas y nuevas, y el filtro por día las incluye; el respaldo con almacenamiento lleno también usa la hora local.
+- Tarea 4 (puntos 2.4 y 2.5): código del evaluado generado solo.
+  - Al elegir el contexto, el campo se llena con un código de 4 caracteres (por ejemplo, `T8SG`): crear una sesión toma dos toques. «Otro código» lo cambia y se puede seguir escribiendo uno a mano. Cambiar de contexto no pisa un código ya escrito o generado.
+  - `js/codigo.js` (nuevo): `generarCodigo` usa un alfabeto de 30 símbolos sin I, L, O, U, 0 ni 1 (810.000 códigos) y `crypto.getRandomValues`, que funciona sin internet. Nunca repite un código guardado en el dispositivo: `codigosUsados` (en `js/almacen.js`) reúne los de las sesiones abiertas, pausadas y cerradas. El service worker lo guarda para funcionar sin internet (versión v4).
+  - Un código escrito a mano que ya existe muestra un aviso, sin bloquear, porque la misma persona puede tener varias sesiones (figura 5 de la ERS). Es lo que propusimos; falta que el cliente lo confirme (pregunta 1 del plan).
+  - En la sesión y en el resultado, el código va destacado en una tarjeta con «Copiar» y el recordatorio de anotarlo en la pauta, porque la app guarda solo el código, no a quién corresponde. Como la tarjeta ya lo muestra, el subtítulo no lo repite.
+  - Corrección de paso: al cambiar de pantalla, la nueva empieza arriba (`js/app.js`). Antes heredaba el desplazamiento de la anterior y, al cerrar la sesión, la tarjeta del código quedaba fuera de la vista.
+  - 9 pruebas nuevas (80 en total): 8 en `tests/codigo.test.js` y 1 en `tests/almacen.test.js`. Se comprobó que detectan siete errores introducidos a propósito, entre ellos no revisar los códigos usados y un índice corrido en uno.
+  - Verificado en el navegador a 360 px: dos toques crean la sesión, «Otro código» cambia el código, el aviso aparece con un código repetido y desaparece con «Otro código», el resultado se abre arriba con la tarjeta a la vista, y no hay desplazamiento horizontal ni errores en la consola. El panel integrado bloquea el portapapeles: ahí «Copiar» muestra «No se pudo copiar», y el caso exitoso se probó con un portapapeles simulado.
 
 ## Pendiente
 
 - Tareas de la retroalimentación del cliente, una a la vez y en el orden de `docs/tareas-retroalimentacion-cliente.md`.
 - Probar la respuesta táctil en celulares reales (Chrome en Android y Safari en iPhone): fluidez, vibración y sensación del rebote. En el navegador integrado se probó con un reloj simulado, porque con el panel oculto no corren las animaciones.
-- Si al equipo le gusta, llevar `superficieTactil` a otros botones (por ejemplo, 1 y 0 de la sesión); hoy está solo en «Nueva sesión», como se pidió.
+- Probar «Copiar» del código en un celular real y en Chrome: el navegador integrado bloquea el portapapeles, así que solo se probó con uno simulado.
+- Si al equipo le gusta, llevar `superficieTactil` a otros botones (por ejemplo, 1 y 0 de la sesión); hoy está solo en la pantalla «Nueva sesión», como se pidió (ahí también la tiene «Otro código»).
 - Banco definitivo de 36 preguntas (Katalina y Renzo; valida Fabrizzio). Se puede probar desde la app con «Importar banco» antes de reemplazar `data/banco.json`.
 - Ícono PNG `apple-touch-icon` para que el iPhone muestre el ícono al agregar la app a la pantalla de inicio (Safari no usa el SVG).
 - README final y congelar la 1.0 el 29 de noviembre.
 
 ## Siguiente paso
 
-Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0); en esa respuesta, pedirle que valide la versión ampliada de C3. Seguir con la tarea 4 (código del evaluado generado solo). Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
+Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0); en esa respuesta, pedirle que valide la versión ampliada de C3 y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. Seguir con la tarea 5 (textos: clasificación de los datos, RN7 y pausas). Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
 
 Nota técnica: después de un cambio, el navegador puede seguir usando módulos JS viejos de su caché (sobre todo cuando el service worker se está actualizando, o con el servidor local de Python, que no indica cómo cachear), e incluso mostrar un error tipo «does not provide an export named …». Se resuelve recargando con Ctrl+Shift+R.

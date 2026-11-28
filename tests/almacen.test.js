@@ -13,6 +13,7 @@ import {
   retomarSesion,
   descartarSesion,
   listarSesiones,
+  codigosUsados,
   filtrarHistorial,
   guardarBancoImportado,
   ErrorAlmacenamiento,
@@ -216,6 +217,21 @@ test('descartarSesion elimina una sesión abierta y deja de estar activa', () =>
 
   assert.equal(obtenerSesionActiva(), null);
   assert.equal(listarSesiones().length, 0);
+});
+
+// Punto 2.4: el código generado no debe repetir ninguno de los guardados,
+// esté la sesión abierta, en pausa o cerrada.
+test('codigosUsados reúne los códigos de las sesiones abiertas, pausadas y cerradas', () => {
+  const pausada = crearSesion({ contexto: 'aula', codigoEvaluado: 'a7k2' });
+  pausarSesion(pausada.id);
+  const cerrada = crearSesion({ contexto: 'catedra', codigoEvaluado: 'B1Z9' });
+  for (const criterio of ['C1', 'C2', 'C3', 'C4']) {
+    guardarMarca(cerrada.id, criterio, 1);
+  }
+  cerrarSesion(cerrada.id, { peh: 1, criteriosFallidos: [] });
+  crearSesion({ contexto: 'rrhh', codigoEvaluado: 'XK21' });
+
+  assert.deepEqual([...codigosUsados()].sort(), ['A7K2', 'B1Z9', 'XK21']);
 });
 
 // Sesiones de ejemplo para los filtros del historial (RF-10).

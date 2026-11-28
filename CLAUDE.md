@@ -38,13 +38,14 @@ peh-toolkit/
 │   ├── banco.js          cargar preguntas y micro-guías
 │   ├── exportar.js       CSV y JSON
 │   ├── fechas.js         hora local con su desfase (función pura)
+│   ├── codigo.js         código del evaluado al azar, sin repetir, y «Copiar»
 │   ├── fisica.js         resorte amortiguado (función pura)
 │   ├── tactil.js         respuesta táctil con resortes (Liquid Glass)
 │   └── pantallas/        crear-sesion.js, sesion.js, resultado.js, historial.js, acerca.js, banco-preguntas.js
 ├── data/banco.json       preguntas por contexto y tipo Lipman
 ├── data/microguias.json  condiciones de 1 y 0 por criterio
 ├── iconos/icono.svg      ícono de la PWA
-├── tests/                motor, almacen, exportar, banco, fisica y fechas (*.test.js)
+├── tests/                motor, almacen, exportar, banco, fisica, fechas y codigo (*.test.js)
 ├── manifest.webmanifest
 ├── service-worker.js
 ├── docs/                 ERS y plan (no se publican en la app)
@@ -75,9 +76,9 @@ calcularVeredicto(valores)
 ## Pantallas
 Base visual: el prototipo de Claude Design del equipo, versión móvil (Neumorphism). No se cambia su aspecto en reposo (colores, tipografía, espaciados, bordes ni sombras).
 Comportamiento: respuesta táctil inspirada en Liquid Glass (`js/tactil.js` con los resortes de `js/fisica.js`): compresión y rebote al tocar, brillo que sigue el dedo, «gota» al elegir y entrada escalonada. Solo actúa mientras algo se mueve y respeta «reducir movimiento». Hoy está en «Crear sesión»; para otro botón basta `superficieTactil(elemento)`.
-1. **Crear sesión:** contexto (aula escolar, cátedra universitaria, entrevista técnica de RRHH) y código del evaluado.
-2. **Sesión:** pregunta sugerida con «Otra», «Editar» y «Agregar»; C1 a C4 con botones 1 y 0 y un botón «?» para la micro-guía; estado del veredicto («Pendiente: falta C4»); «Pausar» y «Cerrar sesión».
-3. **Resultado:** veredicto, criterio o criterios fallidos con su micro-guía, las cuatro marcas, «Exportar CSV», «Exportar JSON» y «Nueva sesión».
+1. **Crear sesión:** contexto (aula escolar, cátedra universitaria, entrevista técnica de RRHH) y código del evaluado. El código se genera solo al elegir el contexto: 4 caracteres de un alfabeto sin I, L, O, U, 0 ni 1, que nunca repiten uno guardado en el dispositivo (`js/codigo.js`, punto 2.4 del cliente). «Otro código» lo cambia y se puede escribir uno a mano. Si uno escrito a mano ya existe, se muestra un aviso sin bloquear (pendiente de confirmar con el cliente).
+2. **Sesión:** el código destacado con «Copiar» y el recordatorio de anotarlo en la pauta; pregunta sugerida con «Otra», «Editar» y «Agregar»; C1 a C4 con botones 1 y 0 y un botón «?» para la micro-guía; estado del veredicto («Pendiente: falta C4»); «Pausar» y «Cerrar sesión».
+3. **Resultado:** el código destacado con «Copiar» (punto 2.5), veredicto, criterio o criterios fallidos con su micro-guía, las cuatro marcas, «Exportar CSV», «Exportar JSON» y «Nueva sesión».
 4. **Historial:** sesiones cerradas con filtros por fecha, contexto y código; exportar.
 5. **Acerca de:** qué es la app, autor del protocolo (Fabrizzio Fatoruzzo), equipo, licencia MIT.
 6. **Banco de preguntas:** banco en uso con su resumen por contexto y tipo, importar un JSON con el formato de `data/banco.json`, descargar el banco en uso y volver al incluido (RF-13).

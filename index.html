@@ -38,19 +38,29 @@
           </div>
         </fieldset>
 
+        <!-- El código se genera solo al elegir el contexto y «Otro código» lo
+             cambia; también se puede escribir a mano (punto 2.4 del cliente). -->
         <div class="campo">
           <label for="codigo-evaluado">Código del evaluado</label>
-          <input
-            type="text"
-            id="codigo-evaluado"
-            name="codigo"
-            placeholder="Por ejemplo: A7K2"
-            autocomplete="off"
-            autocapitalize="characters"
-            maxlength="12"
-          >
+          <div class="codigo-entrada">
+            <input
+              type="text"
+              id="codigo-evaluado"
+              name="codigo"
+              placeholder="Por ejemplo: A7K2"
+              autocomplete="off"
+              autocapitalize="characters"
+              maxlength="12"
+            >
+            <button type="button" id="boton-otro-codigo" class="boton-suave">Otro código</button>
+          </div>
           <p class="ayuda">
-            Solo letras y números (3 a 12 caracteres). Nunca ingreses nombre, RUT ni contacto.
+            Se genera solo al elegir el contexto, y también puedes escribirlo. Solo letras
+            y números (3 a 12 caracteres). Nunca ingreses nombre, RUT ni contacto.
+          </p>
+          <p class="ayuda oculto" id="aviso-codigo-repetido" role="status">
+            Aviso: ese código ya se usó en este dispositivo. Sirve si es la misma persona;
+            si no, toca «Otro código».
           </p>
         </div>
 
@@ -79,6 +89,22 @@
     <section id="pantalla-sesion" class="oculto">
       <h1>PEH Toolkit</h1>
       <p class="subtitulo" id="sesion-info"></p>
+
+      <!-- Código del evaluado con «Copiar», para anotarlo en la pauta al
+           empezar (puntos 2.4 y 2.5 del cliente) -->
+      <div class="tarjeta codigo-destacado">
+        <div class="codigo-fila">
+          <div>
+            <span class="codigo-etiqueta">Código del evaluado</span>
+            <span class="codigo-valor" id="sesion-codigo"></span>
+          </div>
+          <button type="button" id="boton-copiar-sesion" class="boton-suave">Copiar</button>
+        </div>
+        <p class="ayuda">
+          Anótalo en tu pauta junto a la persona evaluada: la app guarda solo el código,
+          no a quién corresponde.
+        </p>
+      </div>
 
       <!-- Pregunta sugerida (RF-02); editar o agregar no toca el banco (RF-03, RN7) -->
       <div class="tarjeta pregunta">
@@ -133,6 +159,21 @@
     <section id="pantalla-resultado" class="oculto">
       <h1>PEH Toolkit</h1>
       <p class="subtitulo" id="resultado-info"></p>
+
+      <!-- Código destacado con «Copiar» al cerrar (punto 2.5 del cliente) -->
+      <div class="tarjeta codigo-destacado">
+        <div class="codigo-fila">
+          <div>
+            <span class="codigo-etiqueta">Código del evaluado</span>
+            <span class="codigo-valor" id="resultado-codigo"></span>
+          </div>
+          <button type="button" id="boton-copiar-resultado" class="boton-suave">Copiar</button>
+        </div>
+        <p class="ayuda">
+          Anótalo en tu pauta junto a la persona evaluada: la app guarda solo el código,
+          no a quién corresponde.
+        </p>
+      </div>
 
       <div id="veredicto-tarjeta" class="tarjeta veredicto">
         <span class="veredicto-titulo"></span>

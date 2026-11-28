@@ -216,6 +216,13 @@ export function listarSesiones() {
   return leerSesiones().map(copiar);
 }
 
+// Códigos de todas las sesiones guardadas en este dispositivo (abiertas,
+// pausadas y cerradas). El código generado nunca repite uno de estos, y si
+// uno escrito a mano ya está aquí, «Crear sesión» lo avisa (punto 2.4).
+export function codigosUsados() {
+  return new Set(leerSesiones().map((sesion) => sesion.codigoEvaluado));
+}
+
 // Banco de preguntas importado (RF-13). Se guarda solo en este dispositivo;
 // mientras no haya uno, la app usa el banco incluido (data/banco.json).
 // banco.js revisa las preguntas antes de guardarlas.

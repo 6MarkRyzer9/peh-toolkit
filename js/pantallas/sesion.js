@@ -3,14 +3,16 @@
 // RF-05, RN3) y cierre con confirmación (CU-07). Cada marca se guarda al
 // instante (RNF-08). Incluye la pregunta sugerida con «Otra», «Editar» y
 // «Agregar» (RF-02, RF-03): ediciones solo para la sesión, sin tocar el
-// banco (RN7), las micro-guías con el botón «?» (RF-06) y «Pausar» para
-// retomar la sesión más tarde desde la pantalla «Crear sesión».
+// banco (RN7), las micro-guías con el botón «?» (RF-06), «Pausar» para
+// retomar la sesión más tarde desde la pantalla «Crear sesión» y el código
+// del evaluado con «Copiar», para anotarlo en la pauta (punto 2.5).
 
 import { CRITERIOS, calcularVeredicto } from '../motor.js';
 import { guardarMarca, cerrarSesion, pausarSesion, ErrorAlmacenamiento } from '../almacen.js';
 import { cargarPreguntas, cargarMicroguias, TIPOS_LIPMAN } from '../banco.js';
 import { generarJson, descargarArchivo } from '../exportar.js';
 import { fechaHoraLocal } from '../fechas.js';
+import { activarCopiar } from '../codigo.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
 
 export const NOMBRES_CRITERIOS = {
@@ -91,6 +93,8 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
   });
 
   document.querySelector('#boton-cerrar').addEventListener('click', intentarCerrar);
+
+  activarCopiar(document.querySelector('#boton-copiar-sesion'), () => sesion?.codigoEvaluado);
 
   // Pregunta sugerida (RF-02, RF-03).
   document.querySelector('#boton-otra').addEventListener('click', () => {
@@ -374,8 +378,10 @@ export function crearVersionAmpliada(guia) {
 }
 
 function pintar() {
+  // El código va destacado en su tarjeta, así que no se repite en el subtítulo.
   document.querySelector('#sesion-info').textContent =
-    `${NOMBRES_CONTEXTO[sesion.contexto]} · Evaluado ${sesion.codigoEvaluado} · En curso`;
+    `${NOMBRES_CONTEXTO[sesion.contexto]} · En curso`;
+  document.querySelector('#sesion-codigo').textContent = sesion.codigoEvaluado;
 
   for (const criterio of CRITERIOS) {
     const valor = sesion.marcas[criterio];

@@ -1,16 +1,20 @@
-// pantallas/crear-sesion.js — pantalla «Crear sesión»: elegir contexto
-// e ingresar el código del evaluado (RF-01). También muestra las sesiones
-// pausadas, con «Retomar» y «Descartar», y tiene respuesta táctil
-// inspirada en Liquid Glass (js/tactil.js) sin cambiar el diseño en reposo.
+// pantallas/crear-sesion.js — pantalla «Crear sesión»: elegir contexto y el
+// código del evaluado (RF-01). El código se genera solo al elegir el
+// contexto, «Otro código» lo cambia y también se puede escribir uno a mano
+// (punto 2.4 del cliente). También muestra las sesiones pausadas, con
+// «Retomar» y «Descartar», y tiene respuesta táctil inspirada en Liquid
+// Glass (js/tactil.js) sin cambiar el diseño en reposo.
 
 import {
   crearSesion,
   listarSesiones,
   retomarSesion,
   descartarSesion,
+  codigosUsados,
   PATRON_CODIGO,
   ErrorAlmacenamiento,
 } from '../almacen.js';
+import { generarCodigo } from '../codigo.js';
 import {
   superficieTactil,
   campoVivo,
@@ -32,6 +36,8 @@ export function iniciarCrearSesion({ alCrear, alRetomar }) {
   avisarRetomar = alRetomar;
   const formulario = document.querySelector('#form-crear-sesion');
   const campoCodigo = document.querySelector('#codigo-evaluado');
+  const botonOtroCodigo = document.querySelector('#boton-otro-codigo');
+  const avisoRepetido = document.querySelector('#aviso-codigo-repetido');
   const botonCrear = document.querySelector('#boton-crear');
 
   function leerContexto() {
@@ -39,27 +45,51 @@ export function iniciarCrearSesion({ alCrear, alRetomar }) {
     return marcado ? marcado.value : null;
   }
 
+  // Habilita «Crear sesión» y avisa si el código ya está en una sesión de
+  // este dispositivo. El aviso no bloquea, porque la misma persona puede
+  // tener varias sesiones (figura 5 de la ERS); falta que el cliente lo
+  // confirme. Un código generado nunca lo activa: no repite ninguno.
   function actualizarEstado() {
-    const codigoOk = PATRON_CODIGO.test(campoCodigo.value.trim());
+    const codigo = campoCodigo.value.trim().toUpperCase();
+    const codigoOk = PATRON_CODIGO.test(codigo);
     botonCrear.disabled = !(leerContexto() && codigoOk);
+    avisoRepetido.classList.toggle('oculto', !(codigoOk && codigosUsados().has(codigo)));
+  }
+
+  // Pone en el campo un código nuevo, distinto de los guardados y también
+  // del que ya estaba en el campo, para que «Otro código» siempre lo cambie.
+  function ponerCodigoNuevo() {
+    const usados = codigosUsados();
+    usados.add(campoCodigo.value.trim().toUpperCase());
+    campoCodigo.value = generarCodigo(usados);
+    actualizarEstado();
   }
 
   formulario.addEventListener('input', actualizarEstado);
+  botonOtroCodigo.addEventListener('click', ponerCodigoNuevo);
 
-  // Respuesta táctil: las tarjetas de contexto y «Crear sesión» se comprimen
-  // al presionar y rebotan al soltar (el botón, más profundo); el campo de
+  // Respuesta táctil: las tarjetas de contexto y los botones se comprimen al
+  // presionar y rebotan al soltar (los botones, más profundo); el campo de
   // código responde al enfocar y al escribir.
   for (const opcion of formulario.querySelectorAll('.opcion')) {
     superficieTactil(opcion);
   }
-  superficieTactil(botonCrear, { compresion: 0.96, profundidad: 0.25, resorte: RESORTE_BOTON });
+  for (const boton of [botonOtroCodigo, botonCrear]) {
+    superficieTactil(boton, { compresion: 0.96, profundidad: 0.25, resorte: RESORTE_BOTON });
+  }
   campoVivo(campoCodigo);
 
   // Al elegir un contexto: «gota» en el botón de radio y brillo en el borde.
+  // Si el campo está vacío, el código se llena solo: crear una sesión toma
+  // dos toques, el contexto y «Crear sesión» (punto 2.4). Cambiar de contexto
+  // no pisa un código que ya esté escrito o generado.
   formulario.addEventListener('change', (evento) => {
     if (evento.target.name === 'contexto') {
       gota(evento.target);
       halo(evento.target.closest('.opcion'));
+      if (campoCodigo.value.trim() === '') {
+        ponerCodigoNuevo();
+      }
     }
   });
 

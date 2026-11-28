@@ -22,7 +22,7 @@ El veredicto vale 1 solo si los cuatro criterios valen 1. Un criterio «sin eval
 ## Características
 
 - Funciona en el navegador, sin internet y sin servidores: los datos viven solo en el dispositivo del evaluador. Se puede instalar como app (PWA).
-- El evaluado se identifica únicamente con un código alfanumérico (sin nombre, RUT ni contacto).
+- El evaluado se identifica únicamente con un código alfanumérico (sin nombre, RUT ni contacto). La app lo genera al elegir el contexto, sin repetir los guardados en el dispositivo, y lo muestra con «Copiar» para anotarlo en la pauta.
 - Preguntas sugeridas por contexto y tipo Lipman, que se pueden editar o agregar durante la sesión sin tocar el banco.
 - Micro-guía de cada criterio, pausar y retomar sesiones, y cierre con confirmación.
 - Sesiones cerradas inmutables, historial con filtros y exportación a CSV (compatible con Excel) y JSON.
@@ -52,7 +52,7 @@ Si después de un cambio el navegador muestra una versión vieja, recarga con Ct
 node --test
 ```
 
-Requiere Node 18 o superior y no usa dependencias. Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), el almacenamiento, la exportación, la validación del banco y el resorte de las animaciones.
+Requiere Node 18 o superior y no usa dependencias. Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), el almacenamiento, la exportación, la validación del banco, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
 
 ## Banco de preguntas
 

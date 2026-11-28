@@ -1,11 +1,13 @@
-// pantallas/resultado.js — pantalla de resultado: veredicto, criterio o
-// criterios fallidos con su micro-guía, las cuatro marcas y exportación a
+// pantallas/resultado.js — pantalla de resultado: el código del evaluado
+// destacado con «Copiar» (punto 2.5), el veredicto, el criterio o los
+// criterios fallidos con su micro-guía, las cuatro marcas y la exportación a
 // CSV y JSON (RF-08, RF-11, CU-09).
 
 import { CRITERIOS } from '../motor.js';
 import { cargarMicroguias, microguiaEnLinea } from '../banco.js';
 import { generarCsv, generarJson, descargarArchivo } from '../exportar.js';
 import { diaLocal } from '../fechas.js';
+import { activarCopiar } from '../codigo.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
 import { NOMBRES_CRITERIOS, crearVersionAmpliada } from './sesion.js';
 
@@ -13,6 +15,11 @@ let sesionMostrada = null;
 
 export function iniciarPantallaResultado({ alNuevaSesion }) {
   document.querySelector('#boton-nueva-sesion').addEventListener('click', alNuevaSesion);
+
+  activarCopiar(
+    document.querySelector('#boton-copiar-resultado'),
+    () => sesionMostrada?.codigoEvaluado,
+  );
 
   document.querySelector('#boton-exportar-csv').addEventListener('click', () => {
     descargarArchivo(
@@ -44,8 +51,10 @@ export async function mostrarResultado(sesion) {
     dateStyle: 'short',
     timeStyle: 'short',
   });
+  // El código va destacado en su tarjeta, así que no se repite en el subtítulo.
   document.querySelector('#resultado-info').textContent =
-    `${NOMBRES_CONTEXTO[sesion.contexto]} · Evaluado ${sesion.codigoEvaluado} · Cerrada ${fecha}`;
+    `${NOMBRES_CONTEXTO[sesion.contexto]} · Cerrada ${fecha}`;
+  document.querySelector('#resultado-codigo').textContent = sesion.codigoEvaluado;
 
   const tarjeta = document.querySelector('#veredicto-tarjeta');
   const aprobada = sesion.peh === 1;
