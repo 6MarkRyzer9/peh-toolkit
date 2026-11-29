@@ -28,7 +28,7 @@ function navegar(nombre) {
 }
 
 // Volver a «Crear sesión» siempre pasa por aquí, para que la lista de
-// sesiones pausadas se repinte al día.
+// sesiones sin cerrar se repinte al día.
 function irACrear() {
   abrirCrearSesion();
   navegar('crear');

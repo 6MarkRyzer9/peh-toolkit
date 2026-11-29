@@ -13,6 +13,7 @@ import {
   retomarSesion,
   descartarSesion,
   listarSesiones,
+  listarRetomables,
   codigosUsados,
   filtrarHistorial,
   guardarBancoImportado,
@@ -179,15 +180,48 @@ test('retomarSesion reabre la sesión pausada y vuelve a estar en curso', () => 
   assert.equal(obtenerSesionActiva().id, id);
 });
 
-test('una sesión pausada no se marca ni se pausa de nuevo; retomar exige pausada', () => {
+test('una sesión pausada no se marca ni se pausa de nuevo', () => {
   const { id } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
   pausarSesion(id);
 
   assert.throws(() => guardarMarca(id, 'C1', 1), /retómala/);
   assert.throws(() => pausarSesion(id), /abierta/);
+});
 
-  retomarSesion(id);
-  assert.throws(() => retomarSesion(id), /pausada/);
+// Punto 2.1, paso 7: toda sesión sin cerrar se puede retomar desde «Crear sesión».
+test('listarRetomables trae las pausadas y las abiertas que no están en curso', () => {
+  const pausada = crearSesion({ contexto: 'aula', codigoEvaluado: 'A7K2' });
+  pausarSesion(pausada.id);
+  const cerrada = crearSesion({ contexto: 'catedra', codigoEvaluado: 'B1Z9' });
+  for (const criterio of ['C1', 'C2', 'C3', 'C4']) {
+    guardarMarca(cerrada.id, criterio, 1);
+  }
+  cerrarSesion(cerrada.id, { peh: 1, criteriosFallidos: [] });
+  // Dos sesiones creadas seguidas, como desde dos pestañas: la primera queda
+  // abierta, pero ya no está en curso.
+  crearSesion({ contexto: 'rrhh', codigoEvaluado: 'XK21' });
+  crearSesion({ contexto: 'aula', codigoEvaluado: 'ZZ99' });
+
+  const codigos = listarRetomables().map((sesion) => sesion.codigoEvaluado);
+
+  assert.deepEqual(codigos, ['A7K2', 'XK21']); // ni la cerrada ni la que está en curso
+});
+
+test('retomarSesion también deja en curso una abierta que no lo estaba', () => {
+  const olvidada = crearSesion({ contexto: 'rrhh', codigoEvaluado: 'XK21' });
+  guardarMarca(olvidada.id, 'C2', 1);
+  const enCurso = crearSesion({ contexto: 'aula', codigoEvaluado: 'ZZ99' });
+
+  const retomada = retomarSesion(olvidada.id);
+
+  assert.equal(retomada.estado, 'abierta');
+  assert.equal(retomada.marcas.C2, 1);
+  assert.equal(obtenerSesionActiva().id, olvidada.id);
+  // La otra no se pierde: ahora es ella la que se ofrece para retomar.
+  assert.deepEqual(
+    listarRetomables().map((sesion) => sesion.id),
+    [enCurso.id],
+  );
 });
 
 test('una sesión cerrada no se puede pausar ni retomar', () => {
@@ -198,7 +232,7 @@ test('una sesión cerrada no se puede pausar ni retomar', () => {
   cerrarSesion(id, { peh: 1, criteriosFallidos: [] });
 
   assert.throws(() => pausarSesion(id), /abierta/);
-  assert.throws(() => retomarSesion(id), /pausada/);
+  assert.throws(() => retomarSesion(id), /cerrada/);
 });
 
 test('descartarSesion también elimina una sesión pausada', () => {

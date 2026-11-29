@@ -26,7 +26,7 @@ Las preguntas no ponderan en el veredicto, pero condicionan la validez del juici
 - Funciona en el navegador, sin internet y sin servidores: los datos viven solo en el dispositivo del evaluador. Se puede instalar como app (PWA).
 - El evaluado se identifica únicamente con un código alfanumérico (sin nombre, RUT ni contacto). La app lo genera al elegir el contexto, sin repetir los guardados en el dispositivo, y lo muestra con «Copiar» para anotarlo en la pauta.
 - Preguntas sugeridas por contexto y tipo Lipman, que se pueden editar o agregar durante la sesión sin tocar el banco.
-- Micro-guía de cada criterio, pausar y retomar sesiones, y cierre con confirmación.
+- Micro-guía de cada criterio, pausar y retomar sesiones (la pantalla de inicio lista las que siguen sin cerrar y qué criterios les faltan), y cierre con confirmación.
 - Sesiones cerradas inmutables, historial con filtros y exportación a CSV (compatible con Excel) y JSON.
 - Importación de un banco de preguntas propio desde un archivo JSON.
 - Si el navegador no deja guardar, la app avisa y ofrece un respaldo: nunca pierde la sesión.

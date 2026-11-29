@@ -462,7 +462,7 @@ textarea:focus-visible {
   background: var(--no-cumple);
 }
 
-/* Sesiones en pausa (pantalla «Crear sesión») */
+/* Sesiones sin cerrar, en pausa o abiertas (pantalla «Crear sesión») */
 
 .titulo-pausadas {
   font-size: 1.05rem;
