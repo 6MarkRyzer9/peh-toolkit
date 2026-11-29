@@ -19,11 +19,11 @@ El cliente declaró que aprobaría el MVP tal como está: **nada de esto condici
 |---|---|---|---|---|---|
 | 0 | Responder al cliente y registrar los cambios | §4.3.3 | 1 h (equipo) | Ya | Pendiente |
 | 1 | Micro-guía de C3 con sus dos regímenes | 2.2 | 0,5 h | Antes del 29-11 | Hecha (25-11) |
-| 2 | Cierre a prueba de doble toque | 2.6 a | 0,25 h | Antes del 29-11 | Pendiente |
-| 3 | Fechas con la zona horaria local | 2.6 b | 0,5 h | Antes del 29-11 | Pendiente |
-| 4 | Código del evaluado generado solo | 2.4 y parte de 2.5 | 1–1,5 h | Antes del 29-11 | Pendiente |
-| 5 | Textos: datos, RN7 y pausas | 2.7, 2.3 y 2.6 c | 0,75–1 h | Antes del 29-11 | Pendiente |
-| 6 | Sesiones retomables con lo que les falta | 2.1, paso 7 | 0,25–0,5 h | Antes del 29-11 | Pendiente |
+| 2 | Cierre a prueba de doble toque | 2.6 a | 0,25 h | Antes del 29-11 | Hecha (25-11) |
+| 3 | Fechas con la zona horaria local | 2.6 b | 0,5 h | Antes del 29-11 | Hecha (25-11) |
+| 4 | Código del evaluado generado solo | 2.4 y parte de 2.5 | 1–1,5 h | Antes del 29-11 | Hecha (28-11) |
+| 5 | Textos: datos, RN7 y pausas | 2.7, 2.3 y 2.6 c | 0,75–1 h | Antes del 29-11 | Hecha (28-11) |
+| 6 | Sesiones retomables con lo que les falta | 2.1, paso 7 | 0,25–0,5 h | Antes del 29-11 | Hecha (29-11) |
 | 7 | Justificación opcional al marcar 0 | 2.1, pasos 4 y 6 | 1,5–2 h | Hito 3 o entrega final | Pendiente |
 | 8 | «No evaluable» | 2.1, pasos 1 a 3 | 1–1,5 h | Hito 3 o entrega final | Pendiente |
 | 9 | Marco de la pregunta | 2.3 | 1–1,5 h | Entrega final (10-12) | Pendiente |
@@ -176,6 +176,7 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
   - En «aula escolar» los evaluados pueden ser menores de edad, y algo como «Octavo básico · estudiante 2», junto con la fecha, puede bastar para reconocerlos.
   - Antes de programarla, hay que aprobar la RN8.
 - **Si se hace:** además del entrecomillado, que el exportador ya hace, hay que neutralizar los textos que empiecen con `=`, `+`, `-` o `@`. Excel los ejecuta como fórmulas (inyección de fórmulas en CSV).
+- **Si se hace, también:** sumar a «Clasificación de los datos» (README y «Acerca de») la frase del cliente que se dejó fuera en la tarea 5: «Lo mismo aplica a la etiqueta contextual, si su contenido permite ubicar a una persona.»
 
 ## Tarea 11 · «Otro (escribir)» en las justificaciones (2.1, paso 5). Backlog sugerido
 
@@ -196,7 +197,7 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
 
 ## Por aclarar con el cliente
 
-1. **Código repetido escrito a mano: ¿bloquear o avisar?** En el modelo de datos de la ERS (figura 5), un evaluado tiene un código único y puede participar en varias sesiones. Si se bloquea, no se podría reusar el código para volver a evaluar a la misma persona. Proponemos: los códigos generados nunca se repiten, y uno escrito a mano que ya existe muestra un aviso, sin bloquear.
+1. **Código repetido escrito a mano: ¿bloquear o avisar?** En el modelo de datos de la ERS (figura 5), un evaluado tiene un código único y puede participar en varias sesiones. Si se bloquea, no se podría reusar el código para volver a evaluar a la misma persona. Proponemos: los códigos generados nunca se repiten, y uno escrito a mano que ya existe muestra un aviso, sin bloquear. Así quedó en la tarea 4 mientras el cliente responde; pasar a bloquear es un cambio pequeño.
 2. **Derivar un criterio: ¿quién marca C3 después, y en qué dispositivo?** Si lo marca otra persona en la misma sesión, el registro no lo refleja: el MVP no guarda quién marca, y RN6 dice un evaluador por sesión.
 3. **Causa de «no evaluable» al cerrar:** si después de reinterrogar se marca 1 o 0, ¿se conserva en el registro que antes fue «no evaluable», o se descarta?
 4. **Versión ampliada de la micro-guía de C3:** ya hay un borrador en la app (tarea 1), armado solo con el texto de su documento: los dos regímenes con sus ejemplos de 0, el riesgo de buscar consenso donde no lo hay y la necesidad de un marco. Falta que el cliente lo valide o lo corrija en `data/microguias.json`.
