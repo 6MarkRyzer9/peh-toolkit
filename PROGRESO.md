@@ -66,6 +66,11 @@
   - Corrección de paso: al cambiar de pantalla, la nueva empieza arriba (`js/app.js`). Antes heredaba el desplazamiento de la anterior y, al cerrar la sesión, la tarjeta del código quedaba fuera de la vista.
   - 9 pruebas nuevas (80 en total): 8 en `tests/codigo.test.js` y 1 en `tests/almacen.test.js`. Se comprobó que detectan siete errores introducidos a propósito, entre ellos no revisar los códigos usados y un índice corrido en uno.
   - Verificado en el navegador a 360 px: dos toques crean la sesión, «Otro código» cambia el código, el aviso aparece con un código repetido y desaparece con «Otro código», el resultado se abre arriba con la tarjeta a la vista, y no hay desplazamiento horizontal ni errores en la consola. El panel integrado bloquea el portapapeles: ahí «Copiar» muestra «No se pudo copiar», y el caso exitoso se probó con un portapapeles simulado.
+- Tarea 5 (puntos 2.7, 2.3 y 2.6 c): textos, sin cambios en la lógica.
+  - «Clasificación de los datos»: el texto del cliente va en el README y en «Acerca de», en cuatro párrafos y sin afirmar fechas de vigencia de la Ley 21.719. Se dejó fuera su frase sobre la etiqueta contextual, porque esa función todavía no existe; se agrega con la tarea 10.
+  - README: la aclaración de RN7 («las preguntas no ponderan en el veredicto, pero condicionan la validez del juicio: una pregunta sin marco acotado no permite resolver C3»), con el ejemplo de Hegel del PEH.
+  - README: diccionario de datos de la exportación (tabla 1) con el formato de cada campo. Destaca que el intervalo `fecha_inicio` → `fecha_cierre` incluye las pausas y no mide la duración de la evaluación. También explica las fechas viejas con «Z», que un código escrito a mano puede repetirse y que una sesión se identifica sin ambigüedad por `id_sesion`, también al juntar exportaciones de varios dispositivos.
+  - Verificado en el navegador a 360 px: «Acerca de» sin desplazamiento horizontal ni errores en la consola.
 
 ## Pendiente
 
@@ -79,6 +84,6 @@
 
 ## Siguiente paso
 
-Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0); en esa respuesta, pedirle que valide la versión ampliada de C3 y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. Seguir con la tarea 5 (textos: clasificación de los datos, RN7 y pausas). Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
+Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0). En la versión 2.2 de la ERS, quitar la fecha de vigencia de la Ley 21.719 (§2.4), como pide el cliente en 2.7. En esa respuesta, pedirle que valide la versión ampliada de C3 y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. Seguir con la tarea 6 (sesiones retomables que dicen qué criterios les faltan). Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
 
 Nota técnica: después de un cambio, el navegador puede seguir usando módulos JS viejos de su caché (sobre todo cuando el service worker se está actualizando, o con el servidor local de Python, que no indica cómo cachear), e incluso mostrar un error tipo «does not provide an export named …». Se resuelve recargando con Ctrl+Shift+R.

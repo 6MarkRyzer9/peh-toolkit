@@ -70,8 +70,9 @@ calcularVeredicto(valores)
 
 ## Exportación
 - CSV en UTF-8 con BOM y separador `;` (abre directo en Excel con configuración chilena). Una fila por sesión: `id_sesion; codigo_evaluado; contexto; fecha_inicio; fecha_cierre; c1; c2; c3; c4; peh; criterios_fallidos`.
-- Fechas en ISO 8601 con la hora local y su desfase, por ejemplo `2026-12-01T10:15:30-03:00` (`js/fechas.js`). Las sesiones guardadas antes del 25-11-2026 conservan su fecha en UTC («Z»). JSON con los mismos campos.
+- Fechas en ISO 8601 con la hora local y su desfase, por ejemplo `2026-12-01T10:15:30-03:00` (`js/fechas.js`). Las sesiones guardadas con versiones anteriores conservan su fecha en UTC («Z»). JSON con los mismos campos.
 - El orden de las columnas es fijo: las columnas nuevas van al final.
+- El diccionario de datos está en el `README.md`. El intervalo `fecha_inicio` → `fecha_cierre` incluye las pausas: no mide la duración de la evaluación (punto 2.6 c).
 
 ## Pantallas
 Base visual: el prototipo de Claude Design del equipo, versión móvil (Neumorphism). No se cambia su aspecto en reposo (colores, tipografía, espaciados, bordes ni sombras).
@@ -80,7 +81,7 @@ Comportamiento: respuesta táctil inspirada en Liquid Glass (`js/tactil.js` con 
 2. **Sesión:** el código destacado con «Copiar» y el recordatorio de anotarlo en la pauta; pregunta sugerida con «Otra», «Editar» y «Agregar»; C1 a C4 con botones 1 y 0 y un botón «?» para la micro-guía; estado del veredicto («Pendiente: falta C4»); «Pausar» y «Cerrar sesión».
 3. **Resultado:** el código destacado con «Copiar» (punto 2.5), veredicto, criterio o criterios fallidos con su micro-guía, las cuatro marcas, «Exportar CSV», «Exportar JSON» y «Nueva sesión».
 4. **Historial:** sesiones cerradas con filtros por fecha, contexto y código; exportar.
-5. **Acerca de:** qué es la app, autor del protocolo (Fabrizzio Fatoruzzo), equipo, licencia MIT.
+5. **Acerca de:** qué es la app, autor del protocolo (Fabrizzio Fatoruzzo), clasificación de los datos (texto del cliente, punto 2.7, también en el README), equipo, licencia MIT. Ningún texto afirma fechas de vigencia de la Ley 21.719.
 6. **Banco de preguntas:** banco en uso con su resumen por contexto y tipo, importar un JSON con el formato de `data/banco.json`, descargar el banco en uso y volver al incluido (RF-13).
 
 Nombres de los criterios: C1 Apropiación del Lenguaje · C2 Reconstrucción Lógica · C3 Adecuación Disciplinar · C4 Responsabilidad Agéntica.
@@ -102,6 +103,8 @@ C3 tiene además una «Versión ampliada» que se abre con un toque. Se armó co
 
 ## Banco de preguntas
 Katalina y Renzo redactan el banco (36 preguntas: 3 contextos × 4 tipos × 3) y Fabrizzio lo valida. Mientras no esté listo, usa pocas preguntas marcadas como ejemplo en `data/banco.json`, con el mismo formato.
+
+Aclaración de RN7 (cliente, punto 2.3): las preguntas no ponderan en el veredicto, pero condicionan la validez del juicio; una pregunta sin marco acotado no permite resolver C3.
 
 ## Calidad mínima
 - Móvil primero desde 360 px de ancho, sin desplazamiento horizontal (RNF-10).

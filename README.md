@@ -19,6 +19,8 @@ El **marco teórico del PEH, los criterios C1–C4 y el protocolo original son a
 
 El veredicto vale 1 solo si los cuatro criterios valen 1. Un criterio «sin evaluar» no equivale a 0: el veredicto no se calcula hasta que los cuatro tengan valor.
 
+Las preguntas no ponderan en el veredicto, pero condicionan la validez del juicio: una pregunta sin marco acotado no permite resolver C3 (aclaración de RN7). Por ejemplo, «¿qué es la justicia?» no deja visible con qué criterio se responde, mientras que «¿qué es la justicia, para Hegel?» sí.
+
 ## Características
 
 - Funciona en el navegador, sin internet y sin servidores: los datos viven solo en el dispositivo del evaluador. Se puede instalar como app (PWA).
@@ -30,6 +32,37 @@ El veredicto vale 1 solo si los cuatro criterios valen 1. Un criterio «sin eval
 - Si el navegador no deja guardar, la app avisa y ofrece un respaldo: nunca pierde la sesión.
 - Móvil primero (desde 360 px), botones grandes y atajos de teclado.
 - Respuesta táctil inspirada en Liquid Glass de Apple: las tarjetas y botones se comprimen y rebotan con resortes físicos, y un brillo sigue el dedo. El diseño no cambia en reposo, y con «reducir movimiento» activado no hay animaciones.
+
+## Clasificación de los datos
+
+En esta versión, los registros son anónimos por diseño: el sistema no contiene tabla de mapeo, cuentas ni servidores, y no almacena la clave que permitiría reidentificar a la persona evaluada. Esa clave (la relación entre código y persona) vive fuera del sistema, en la pauta del evaluador.
+
+Las medidas de protección son la minimización de campos, el almacenamiento exclusivamente local y la custodia externa de la clave. No difunda juntos la exportación y la pauta: su combinación permite reidentificar.
+
+Si el proyecto incorpora cuentas, servidores o sincronización (ERS §2.6), los registros pasarán a ser seudonimizados, porque la clave residirá en la institución o en la nube. En ese caso corresponderá cifrado en reposo, gestión de claves, control de acceso y consentimiento.
+
+El marco normativo de referencia es el citado en la ERS (referencia [8]). La clasificación formal en cada institución debe revisarla quien tenga ese rol.
+
+## Diccionario de datos de la exportación
+
+Cada sesión cerrada se exporta como una fila del CSV o un objeto del JSON, con estos campos (tabla 1 de la ERS):
+
+| Campo | Qué contiene | Formato |
+|---|---|---|
+| `id_sesion` | Identificador único de la sesión, generado por la app. | UUID, por ejemplo `3f2b8c1e-5d4a-4c1b-9f0e-7a6d2c8b1e4f` |
+| `codigo_evaluado` | Código del evaluado. Lo genera la app (4 caracteres, sin I, L, O, U, 0 ni 1) o lo escribe el evaluador. Nunca nombre, RUT ni contacto. | 3 a 12 letras y números, en mayúsculas, por ejemplo `T8SG` |
+| `contexto` | Contexto de la evaluación. | `aula`, `catedra` o `rrhh` |
+| `fecha_inicio` | Cuándo se creó la sesión. | ISO 8601 con la hora local y su desfase, por ejemplo `2026-12-01T10:02:00-03:00` |
+| `fecha_cierre` | Cuándo se cerró la sesión. | Igual que `fecha_inicio` |
+| `c1`, `c2`, `c3`, `c4` | Marca de cada criterio: 1 cumple, 0 no cumple. En una sesión cerrada nunca están vacías. | `1` o `0` |
+| `peh` | Veredicto: 1 solo si los cuatro criterios valen 1. | `1` o `0` |
+| `criterios_fallidos` | Criterios marcados con 0. Vacío si el veredicto es 1. | En el CSV, `C3,C4`; en el JSON, la lista `["C3", "C4"]` |
+
+- **El intervalo entre `fecha_inicio` y `fecha_cierre` incluye el tiempo en pausa: no mide la duración de la evaluación.**
+- Las sesiones guardadas con versiones anteriores de la app tienen sus fechas en UTC, con «Z» (por ejemplo, `2026-11-24T23:00:00.000Z`). Es el mismo instante, escrito de otra forma.
+- Los códigos que genera la app no se repiten dentro de un dispositivo, pero uno escrito a mano puede repetirse (por ejemplo, al volver a evaluar a la misma persona). Para identificar una sesión sin ambigüedad, también al juntar exportaciones de varios dispositivos, se usa `id_sesion`.
+- El CSV va en UTF-8 con BOM y separador `;`, para abrirlo directo en Excel con configuración chilena.
+- El orden de las columnas es fijo: las columnas nuevas se agregan al final.
 
 ## Tecnología
 

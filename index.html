@@ -281,6 +281,37 @@
         </p>
       </div>
 
+      <!-- Texto del cliente (punto 2.7 de su retroalimentación), sin la frase
+           sobre la etiqueta contextual, que esta versión todavía no tiene. -->
+      <div class="tarjeta acerca">
+        <h2>Clasificación de los datos</h2>
+        <p>
+          En esta versión, los registros son anónimos por diseño: el sistema no
+          contiene tabla de mapeo, cuentas ni servidores, y no almacena la clave
+          que permitiría reidentificar a la persona evaluada. Esa clave (la
+          relación entre código y persona) vive fuera del sistema, en la pauta
+          del evaluador.
+        </p>
+        <p>
+          Las medidas de protección son la minimización de campos, el
+          almacenamiento exclusivamente local y la custodia externa de la clave.
+          No difunda juntos la exportación y la pauta: su combinación permite
+          reidentificar.
+        </p>
+        <p>
+          Si el proyecto incorpora cuentas, servidores o sincronización (ERS
+          §2.6), los registros pasarán a ser seudonimizados, porque la clave
+          residirá en la institución o en la nube. En ese caso corresponderá
+          cifrado en reposo, gestión de claves, control de acceso y
+          consentimiento.
+        </p>
+        <p>
+          El marco normativo de referencia es el citado en la ERS (referencia
+          [8]). La clasificación formal en cada institución debe revisarla quien
+          tenga ese rol.
+        </p>
+      </div>
+
       <div class="tarjeta acerca">
         <h2>Equipo de desarrollo</h2>
         <p>

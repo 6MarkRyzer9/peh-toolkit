@@ -22,7 +22,7 @@ El cliente declaró que aprobaría el MVP tal como está: **nada de esto condici
 | 2 | Cierre a prueba de doble toque | 2.6 a | 0,25 h | Antes del 29-11 | Hecha (25-11) |
 | 3 | Fechas con la zona horaria local | 2.6 b | 0,5 h | Antes del 29-11 | Hecha (25-11) |
 | 4 | Código del evaluado generado solo | 2.4 y parte de 2.5 | 1–1,5 h | Antes del 29-11 | Hecha (28-11) |
-| 5 | Textos: datos, RN7 y pausas | 2.7, 2.3 y 2.6 c | 0,75–1 h | Antes del 29-11 | Pendiente |
+| 5 | Textos: datos, RN7 y pausas | 2.7, 2.3 y 2.6 c | 0,75–1 h | Antes del 29-11 | Hecha (28-11) |
 | 6 | Sesiones retomables con lo que les falta | 2.1, paso 7 | 0,25–0,5 h | Antes del 29-11 | Pendiente |
 | 7 | Justificación opcional al marcar 0 | 2.1, pasos 4 y 6 | 1,5–2 h | Hito 3 o entrega final | Pendiente |
 | 8 | «No evaluable» | 2.1, pasos 1 a 3 | 1–1,5 h | Hito 3 o entrega final | Pendiente |
@@ -176,6 +176,7 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
   - En «aula escolar» los evaluados pueden ser menores de edad, y algo como «Octavo básico · estudiante 2», junto con la fecha, puede bastar para reconocerlos.
   - Antes de programarla, hay que aprobar la RN8.
 - **Si se hace:** además del entrecomillado, que el exportador ya hace, hay que neutralizar los textos que empiecen con `=`, `+`, `-` o `@`. Excel los ejecuta como fórmulas (inyección de fórmulas en CSV).
+- **Si se hace, también:** sumar a «Clasificación de los datos» (README y «Acerca de») la frase del cliente que se dejó fuera en la tarea 5: «Lo mismo aplica a la etiqueta contextual, si su contenido permite ubicar a una persona.»
 
 ## Tarea 11 · «Otro (escribir)» en las justificaciones (2.1, paso 5). Backlog sugerido
 
