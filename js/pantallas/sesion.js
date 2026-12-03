@@ -6,10 +6,24 @@
 // banco (RN7), las micro-guías con el botón «?» (RF-06), «Pausar» para
 // retomar la sesión más tarde desde la pantalla «Crear sesión» y el código
 // del evaluado con «Copiar», para anotarlo en la pauta (punto 2.5).
+// Al marcar 0 aparece la lista opcional de causas del catálogo (punto 2.1).
+// En pantalla se llaman «causas» y no «justificaciones», para no
+// confundirlas con el tipo Lipman «Justificación» de la pregunta.
 
 import { CRITERIOS, calcularVeredicto } from '../motor.js';
-import { guardarMarca, cerrarSesion, pausarSesion, ErrorAlmacenamiento } from '../almacen.js';
-import { cargarPreguntas, cargarMicroguias, TIPOS_LIPMAN } from '../banco.js';
+import {
+  guardarMarca,
+  guardarJustificacion,
+  cerrarSesion,
+  pausarSesion,
+  ErrorAlmacenamiento,
+} from '../almacen.js';
+import {
+  cargarPreguntas,
+  cargarMicroguias,
+  cargarJustificaciones,
+  TIPOS_LIPMAN,
+} from '../banco.js';
 import { generarJson, descargarArchivo } from '../exportar.js';
 import { fechaHoraLocal } from '../fechas.js';
 import { activarCopiar } from '../codigo.js';
@@ -35,6 +49,7 @@ let tipoPersonalizado = null; // tipo Lipman de la pregunta editada o agregada
 let preguntaAgregada = false;
 let modoEditor = null; // 'editar' | 'agregar' | null
 let microguias = null; // micro-guías de los criterios (RF-06)
+let catalogo = null; // catálogo de causas de un 0 (punto 2.1)
 
 export function iniciarPantallaSesion({ alPausar, alCerrar }) {
   avisarPausa = alPausar;
@@ -63,6 +78,11 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
     const botonMarca = evento.target.closest('.boton-marca');
     if (botonMarca) {
       marcar(criterio, Number(botonMarca.dataset.valor));
+      return;
+    }
+    const botonCausa = evento.target.closest('.boton-causa');
+    if (botonCausa) {
+      elegirCausa(criterio, botonCausa.dataset.codigo);
     }
   });
 
@@ -70,6 +90,18 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
   cargarMicroguias()
     .then((guias) => {
       microguias = guias;
+    })
+    .catch((error) => console.warn(error));
+
+  // El catálogo de causas, también una vez (punto 2.1). Si no carga o tiene
+  // errores, marcar 0 funciona igual, solo que sin la lista.
+  cargarJustificaciones()
+    .then((cargado) => {
+      catalogo = cargado;
+      llenarCausas();
+      if (sesion) {
+        pintar();
+      }
     })
     .catch((error) => console.warn(error));
 
@@ -242,6 +274,19 @@ function marcar(criterio, valor) {
   pintar();
 }
 
+// Un toque elige la causa del 0; tocar la elegida la quita, porque es
+// opcional (punto 2.1, paso 4). Nunca cambia la marca ni el veredicto.
+function elegirCausa(criterio, codigo) {
+  const nueva = sesion.justificaciones?.[criterio] === codigo ? null : codigo;
+  try {
+    sesion = guardarJustificacion(sesion.id, criterio, nueva, catalogo.version);
+  } catch (error) {
+    avisarSiNoSeGuardo(error, `La causa de ${criterio} no se guardó.`);
+    return;
+  }
+  pintar();
+}
+
 // CU-07: pide confirmar, calcula el veredicto con el motor y guarda la
 // sesión como registro inmutable. Solo procede con los cuatro criterios
 // marcados (RN3): antes de eso el botón está deshabilitado.
@@ -328,8 +373,61 @@ function construirCriterios() {
         </div>
       </div>
       <div class="microguia-panel oculto" id="guia-${criterio}"></div>
+      <div class="causas-panel oculto" role="group"
+        aria-label="Causa del 0 en ${criterio}, opcional">
+        <p class="causas-titulo">Causa del 0 (opcional)</p>
+        <div class="causas-opciones"></div>
+        <p class="ayuda oculto" data-ayuda-causa>Tócala otra vez para quitarla o elegir otra.</p>
+      </div>
     </div>`,
   ).join('');
+}
+
+// Llena la lista de causas de cada criterio con su familia «incumplimiento
+// demostrado» del catálogo (punto 2.1, paso 4). La familia «no evaluable»
+// no va aquí: esas causas no son un 0.
+function llenarCausas() {
+  for (const criterio of CRITERIOS) {
+    document
+      .querySelector(`.criterio[data-criterio="${criterio}"] .causas-opciones`)
+      .replaceChildren(...catalogo.criterios[criterio].incumplimiento.map(crearOpcionCausa));
+  }
+}
+
+// Una causa: botón que se activa y desactiva con un toque, con su detalle
+// opcional en letra más chica. Se arma con textContent, así el texto del
+// JSON nunca se interpreta como HTML.
+function crearOpcionCausa({ codigo, texto, detalle }) {
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton-causa';
+  boton.dataset.codigo = codigo;
+  boton.setAttribute('aria-pressed', 'false');
+  boton.append(texto);
+  if (detalle) {
+    const aclaracion = document.createElement('span');
+    aclaracion.className = 'causa-detalle';
+    aclaracion.textContent = detalle;
+    boton.append(aclaracion);
+  }
+  return boton;
+}
+
+// Muestra la lista solo con el criterio en 0 y el catálogo cargado. Con una
+// causa elegida, se ve solo esa, para no alargar la pantalla; tocarla de
+// nuevo la quita y vuelven todas. Si la causa guardada ya no está en el
+// catálogo, se muestran todas.
+function pintarCausas(fila, valor, elegida) {
+  const panel = fila.querySelector('.causas-panel');
+  panel.classList.toggle('oculto', valor !== 0 || !catalogo);
+  const botones = [...panel.querySelectorAll('.boton-causa')];
+  const hayElegida = botones.some((boton) => boton.dataset.codigo === elegida);
+  for (const boton of botones) {
+    const esLaElegida = boton.dataset.codigo === elegida;
+    boton.setAttribute('aria-pressed', String(esLaElegida));
+    boton.classList.toggle('oculto', hayElegida && !esLaElegida);
+  }
+  panel.querySelector('[data-ayuda-causa]').classList.toggle('oculto', !hayElegida);
 }
 
 // Muestra u oculta la micro-guía del criterio sin tapar los botones de
@@ -394,6 +492,9 @@ function pintar() {
     for (const boton of fila.querySelectorAll('.boton-marca')) {
       boton.setAttribute('aria-pressed', String(Number(boton.dataset.valor) === valor));
     }
+
+    // Las sesiones guardadas antes de las causas no tienen el campo.
+    pintarCausas(fila, valor, sesion.justificaciones?.[criterio] ?? null);
   }
 
   const resultado = calcularVeredicto(sesion.marcas);

@@ -27,6 +27,7 @@ Las preguntas no ponderan en el veredicto, pero condicionan la validez del juici
 - El evaluado se identifica únicamente con un código alfanumérico (sin nombre, RUT ni contacto). La app lo genera al elegir el contexto, sin repetir los guardados en el dispositivo, y lo muestra con «Copiar» para anotarlo en la pauta.
 - Preguntas sugeridas por contexto y tipo Lipman, que se pueden editar o agregar durante la sesión sin tocar el banco.
 - Micro-guía de cada criterio, pausar y retomar sesiones (la pantalla de inicio lista las que siguen sin cerrar y qué criterios les faltan), y cierre con confirmación.
+- Al marcar 0, la causa se puede elegir con un toque de un catálogo del cliente («Afirmó algo factualmente falso», por ejemplo). Es opcional y no bloquea el cierre; el resultado la muestra y la exportación lleva su código.
 - Sesiones cerradas inmutables, historial con filtros y exportación a CSV (compatible con Excel) y JSON.
 - Importación de un banco de preguntas propio desde un archivo JSON.
 - Si el navegador no deja guardar, la app avisa y ofrece un respaldo: nunca pierde la sesión.
@@ -57,8 +58,11 @@ Cada sesión cerrada se exporta como una fila del CSV o un objeto del JSON, con 
 | `c1`, `c2`, `c3`, `c4` | Marca de cada criterio: 1 cumple, 0 no cumple. En una sesión cerrada nunca están vacías. | `1` o `0` |
 | `peh` | Veredicto: 1 solo si los cuatro criterios valen 1. | `1` o `0` |
 | `criterios_fallidos` | Criterios marcados con 0. Vacío si el veredicto es 1. | En el CSV, `C3,C4`; en el JSON, la lista `["C3", "C4"]` |
+| `justificaciones` | Causas elegidas para los criterios marcados con 0, en orden de criterio. Son opcionales: un 0 puede no tener causa. Solo viajan los códigos del catálogo, nunca texto libre. | En el CSV, `C1-I02,C3-I01`; en el JSON, la lista `["C1-I02", "C3-I01"]` |
+| `version_catalogo` | Versión del catálogo de justificaciones de donde vienen esos códigos, para saber qué texto tenían. Vacío si no hay justificaciones. | Número entero, por ejemplo `1` |
 
 - **El intervalo entre `fecha_inicio` y `fecha_cierre` incluye el tiempo en pausa: no mide la duración de la evaluación.**
+- `justificaciones` y `version_catalogo` se agregaron después (punto 2.1 del cliente). En las sesiones sin causas, y en las guardadas con versiones anteriores de la app, van vacías.
 - Las sesiones guardadas con versiones anteriores de la app tienen sus fechas en UTC, con «Z» (por ejemplo, `2026-11-24T23:00:00.000Z`). Es el mismo instante, escrito de otra forma.
 - Los códigos que genera la app no se repiten dentro de un dispositivo, pero uno escrito a mano puede repetirse (por ejemplo, al volver a evaluar a la misma persona). Para identificar una sesión sin ambigüedad, también al juntar exportaciones de varios dispositivos, se usa `id_sesion`.
 - El CSV va en UTF-8 con BOM y separador `;`, para abrirlo directo en Excel con configuración chilena.
@@ -85,7 +89,7 @@ Si después de un cambio el navegador muestra una versión vieja, recarga con Ct
 node --test
 ```
 
-Requiere Node 18 o superior y no usa dependencias. Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), el almacenamiento, la exportación, la validación del banco, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
+Requiere Node 18 o superior y no usa dependencias. Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), el almacenamiento, la exportación, la validación del banco y del catálogo de justificaciones, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
 
 ## Banco de preguntas
 
@@ -110,6 +114,16 @@ El banco incluido está en `data/banco.json`. Para probar otro banco sin tocar e
 - `id` único; `activa` en `false` oculta la pregunta sin borrarla.
 
 La app revisa el archivo antes de aceptarlo y explica qué corregir. El banco importado queda solo en ese dispositivo. **Descargar banco en uso** entrega una plantilla con el formato correcto.
+
+## Catálogo de justificaciones
+
+Las causas que la app ofrece al marcar 0 vienen de la retroalimentación del cliente (punto 2.1) y están en `data/justificaciones.json`. Se ajustan editando ese archivo, sin tocar el código:
+
+- Cada criterio tiene dos listas: `incumplimiento` (incumplimiento demostrado, la que aparece al marcar 0) y `noEvaluable` (evidencia insuficiente, que la app todavía no muestra).
+- Cada opción tiene `codigo`, `texto` y, si hace falta, `detalle`: una aclaración en letra más chica bajo el texto.
+- El código lleva el criterio, `I` o `N` según la lista, y dos dígitos: `C3-I01`. Nunca cambia de significado ni se reutiliza, porque queda guardado en sesiones cerradas.
+- Al cambiar textos u opciones, se sube `version`: cada sesión exporta la versión de donde vienen sus códigos.
+- La app revisa el archivo al cargarlo. Si tiene errores, funciona igual, pero sin la lista de causas, y la consola del navegador explica qué corregir. `node --test` también lo revisa.
 
 ## Equipo
 

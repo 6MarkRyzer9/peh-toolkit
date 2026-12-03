@@ -24,7 +24,7 @@ El cliente declaró que aprobaría el MVP tal como está: **nada de esto condici
 | 4 | Código del evaluado generado solo | 2.4 y parte de 2.5 | 1–1,5 h | Antes del 29-11 | Hecha (28-11) |
 | 5 | Textos: datos, RN7 y pausas | 2.7, 2.3 y 2.6 c | 0,75–1 h | Antes del 29-11 | Hecha (28-11) |
 | 6 | Sesiones retomables con lo que les falta | 2.1, paso 7 | 0,25–0,5 h | Antes del 29-11 | Hecha (29-11) |
-| 7 | Justificación opcional al marcar 0 | 2.1, pasos 4 y 6 | 1,5–2 h | Hito 3 o entrega final | Pendiente |
+| 7 | Justificación opcional al marcar 0 | 2.1, pasos 4 y 6 | 1,5–2 h | Hito 3 o entrega final | Hecha (29-11) |
 | 8 | «No evaluable» | 2.1, pasos 1 a 3 | 1–1,5 h | Hito 3 o entrega final | Pendiente |
 | 9 | Marco de la pregunta | 2.3 | 1–1,5 h | Entrega final (10-12) | Pendiente |
 | 10 | Etiqueta contextual (nueva RN8) | 2.5 | 1,5–2 h | Backlog del cliente | Pendiente |
@@ -135,6 +135,13 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
 - Las pruebas cubren guardar, cambiar y borrar la justificación, que no se pueda cambiar con la sesión cerrada (RN4) y las columnas nuevas.
 - Los cuatro criterios se siguen marcando con cuatro toques (RNF-13).
 
+**Cómo quedó (29-11):**
+- El catálogo trae las 33 opciones del cliente: 19 de incumplimiento y 14 de no evaluable, estas últimas listas para la tarea 8. Los códigos siguen el orden de su documento (`C1-I01`…). Sus paréntesis (los ejemplos y «régimen de forma») van en `detalle`, en letra más chica bajo el texto.
+- En pantalla se llama «Causa del 0», para no confundirla con el tipo Lipman «Justificación» de la pregunta.
+- Al elegir una causa, la lista se reduce a esa para no empujar los demás criterios: en C3 pasa de 525 a 103 px de alto. Tocarla otra vez la quita.
+- En el resultado, la causa va en su propia línea («Causa: …») bajo «Falló: C3 · Adecuación Disciplinar», sin reemplazar el nombre del criterio.
+- `version_catalogo` queda vacía si la sesión no tiene causas.
+
 ## Tarea 8 · «No evaluable» (2.1, pasos 1 a 3)
 
 - **Qué hacer:** junto a 1 y 0, una acción secundaria «No evaluable» que abre la lista de «evidencia insuficiente». Al elegir una causa:
@@ -145,7 +152,7 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
   - Si después de reinterrogar se marca 1 o 0, esa marca reemplaza la causa.
 - **Cuidado con el espacio:** la fila de cada criterio ya tiene «?», «1» y «0». A 360 px probablemente no cabe un cuarto botón en la misma línea. «No evaluable» puede ir dentro del panel del «?» o en una línea propia, con el estilo existente.
 - **Archivos:** `js/almacen.js`, `js/pantallas/sesion.js`, `js/pantallas/crear-sesion.js`, `index.html`, `css/estilos.css` y las pruebas de almacén.
-- **Depende de:** la tarea 6 (para que una sesión pendiente no se pierda) y del catálogo de la tarea 7.
+- **Depende de:** la tarea 6 (para que una sesión pendiente no se pierda) y del catálogo de la tarea 7, que ya trae la lista `noEvaluable`.
 
 **Listo cuando:** las pruebas comprueban que «No evaluable» deja el criterio en `null`, guarda la causa y no permite cerrar, y que una marca posterior la reemplaza.
 
@@ -202,3 +209,4 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
 3. **Causa de «no evaluable» al cerrar:** si después de reinterrogar se marca 1 o 0, ¿se conserva en el registro que antes fue «no evaluable», o se descarta?
 4. **Versión ampliada de la micro-guía de C3:** ya hay un borrador en la app (tarea 1), armado solo con el texto de su documento: los dos regímenes con sus ejemplos de 0, el riesgo de buscar consenso donde no lo hay y la necesidad de un marco. Falta que el cliente lo valide o lo corrija en `data/microguias.json`.
 5. **Plazos:** ¿qué entra en la 1.0 (29-11) y qué en la entrega final (10-12)?
+6. **Códigos del catálogo de justificaciones:** los textos son los suyos (punto 2.1). Los códigos los numeramos en el orden de su documento (`C1-I01`…), y sus paréntesis quedaron como aclaración bajo el texto («Régimen de forma», «Por ejemplo, …»). Conviene que los valide antes de que haya registros reales: después, un código ya no se puede cambiar.

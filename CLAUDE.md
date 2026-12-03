@@ -35,7 +35,7 @@ peh-toolkit/
 │   ├── app.js            navegación entre pantallas
 │   ├── motor.js          cálculo del veredicto (función pura)
 │   ├── almacen.js        guardar y leer sesiones
-│   ├── banco.js          cargar preguntas y micro-guías
+│   ├── banco.js          cargar preguntas, micro-guías y catálogo de justificaciones
 │   ├── exportar.js       CSV y JSON
 │   ├── fechas.js         hora local con su desfase (función pura)
 │   ├── codigo.js         código del evaluado al azar, sin repetir, y «Copiar»
@@ -44,6 +44,7 @@ peh-toolkit/
 │   └── pantallas/        crear-sesion.js, sesion.js, resultado.js, historial.js, acerca.js, banco-preguntas.js
 ├── data/banco.json       preguntas por contexto y tipo Lipman
 ├── data/microguias.json  condiciones de 1 y 0 por criterio
+├── data/justificaciones.json  causas de un 0 por criterio (catálogo con versión)
 ├── iconos/icono.svg      ícono de la PWA
 ├── tests/                motor, almacen, exportar, banco, fisica, fechas y codigo (*.test.js)
 ├── manifest.webmanifest
@@ -64,12 +65,14 @@ calcularVeredicto(valores)
 - Las pruebas cubren las 16 combinaciones de 1 y 0 y los casos con null.
 
 ## Datos
-- **Sesión:** `{ id, codigoEvaluado, contexto: 'aula' | 'catedra' | 'rrhh', estado: 'abierta' | 'pausada' | 'cerrada', fechaInicio, fechaCierre, marcas: { C1, C2, C3, C4 }, peh, criteriosFallidos }`
+- **Sesión:** `{ id, codigoEvaluado, contexto: 'aula' | 'catedra' | 'rrhh', estado: 'abierta' | 'pausada' | 'cerrada', fechaInicio, fechaCierre, marcas: { C1, C2, C3, C4 }, peh, criteriosFallidos, justificaciones: { C1, C2, C3, C4 }, versionCatalogo }`
+- **Justificación (en pantalla, «causa del 0»):** código de la lista `incumplimiento` de `data/justificaciones.json`, como `C3-I01` (punto 2.1, paso 4). Solo con el criterio en 0, es opcional, marcar 1 la borra y al cerrar queda fija (RN4). `versionCatalogo` es la versión del catálogo de donde viene, y queda vacía si no hay causas. Las sesiones guardadas antes no tienen estos dos campos.
+- **Catálogo de justificaciones:** `{ version, criterios: { C1: { incumplimiento: [{ codigo, texto, detalle? }], noEvaluable: [...] }, ... } }`. Los códigos son estables: nunca cambian de significado ni se reutilizan. La lista `noEvaluable` es para «No evaluable» (tarea 8) y todavía no se muestra.
 - **Plantilla de pregunta:** `{ id, contexto, tipo: 'proceso' | 'contrafactual' | 'justificacion' | 'clarificacion', texto, activa }`
 - Una pregunta editada o agregada durante la sesión no se guarda en el banco (RN7).
 
 ## Exportación
-- CSV en UTF-8 con BOM y separador `;` (abre directo en Excel con configuración chilena). Una fila por sesión: `id_sesion; codigo_evaluado; contexto; fecha_inicio; fecha_cierre; c1; c2; c3; c4; peh; criterios_fallidos`.
+- CSV en UTF-8 con BOM y separador `;` (abre directo en Excel con configuración chilena). Una fila por sesión: `id_sesion; codigo_evaluado; contexto; fecha_inicio; fecha_cierre; c1; c2; c3; c4; peh; criterios_fallidos; justificaciones; version_catalogo`. En `justificaciones` solo viajan códigos del catálogo, nunca texto libre (RNF-11).
 - Fechas en ISO 8601 con la hora local y su desfase, por ejemplo `2026-12-01T10:15:30-03:00` (`js/fechas.js`). Las sesiones guardadas con versiones anteriores conservan su fecha en UTC («Z»). JSON con los mismos campos.
 - El orden de las columnas es fijo: las columnas nuevas van al final.
 - El diccionario de datos está en el `README.md`. El intervalo `fecha_inicio` → `fecha_cierre` incluye las pausas: no mide la duración de la evaluación (punto 2.6 c).
@@ -78,8 +81,8 @@ calcularVeredicto(valores)
 Base visual: el prototipo de Claude Design del equipo, versión móvil (Neumorphism). No se cambia su aspecto en reposo (colores, tipografía, espaciados, bordes ni sombras).
 Comportamiento: respuesta táctil inspirada en Liquid Glass (`js/tactil.js` con los resortes de `js/fisica.js`): compresión y rebote al tocar, brillo que sigue el dedo, «gota» al elegir y entrada escalonada. Solo actúa mientras algo se mueve y respeta «reducir movimiento». Hoy está en «Crear sesión»; para otro botón basta `superficieTactil(elemento)`.
 1. **Crear sesión:** contexto (aula escolar, cátedra universitaria, entrevista técnica de RRHH) y código del evaluado. El código se genera solo al elegir el contexto: 4 caracteres de un alfabeto sin I, L, O, U, 0 ni 1, que nunca repiten uno guardado en el dispositivo (`js/codigo.js`, punto 2.4 del cliente). «Otro código» lo cambia y se puede escribir uno a mano. Si uno escrito a mano ya existe, se muestra un aviso sin bloquear (pendiente de confirmar con el cliente). También lista las sesiones sin cerrar (en pausa, o abiertas que no están en curso) con código, contexto, fecha y los criterios que faltan, para retomarlas con un toque (punto 2.1, paso 7).
-2. **Sesión:** el código destacado con «Copiar» y el recordatorio de anotarlo en la pauta; pregunta sugerida con «Otra», «Editar» y «Agregar»; C1 a C4 con botones 1 y 0 y un botón «?» para la micro-guía; estado del veredicto («Pendiente: falta C4»); «Pausar» y «Cerrar sesión».
-3. **Resultado:** el código destacado con «Copiar» (punto 2.5), veredicto, criterio o criterios fallidos con su micro-guía, las cuatro marcas, «Exportar CSV», «Exportar JSON» y «Nueva sesión».
+2. **Sesión:** el código destacado con «Copiar» y el recordatorio de anotarlo en la pauta; pregunta sugerida con «Otra», «Editar» y «Agregar»; C1 a C4 con botones 1 y 0 y un botón «?» para la micro-guía; al marcar 0, la lista opcional de causas dentro de la misma tarjeta (un toque elige una y deja visible solo esa; tocarla otra vez la quita); estado del veredicto («Pendiente: falta C4»); «Pausar» y «Cerrar sesión».
+3. **Resultado:** el código destacado con «Copiar» (punto 2.5), veredicto, criterio o criterios fallidos con su causa (si se eligió) y su micro-guía, las cuatro marcas, «Exportar CSV», «Exportar JSON» y «Nueva sesión».
 4. **Historial:** sesiones cerradas con filtros por fecha, contexto y código; exportar.
 5. **Acerca de:** qué es la app, autor del protocolo (Fabrizzio Fatoruzzo), clasificación de los datos (texto del cliente, punto 2.7, también en el README), equipo, licencia MIT. Ningún texto afirma fechas de vigencia de la Ley 21.719.
 6. **Banco de preguntas:** banco en uso con su resumen por contexto y tipo, importar un JSON con el formato de `data/banco.json`, descargar el banco en uso y volver al incluido (RF-13).

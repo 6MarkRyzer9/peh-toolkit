@@ -103,6 +103,9 @@ export function crearSesion({ contexto, codigoEvaluado }) {
     marcas: { C1: null, C2: null, C3: null, C4: null },
     peh: null,
     criteriosFallidos: [],
+    // Causa opcional de cada 0 (punto 2.1) y versión del catálogo de donde viene.
+    justificaciones: { C1: null, C2: null, C3: null, C4: null },
+    versionCatalogo: null,
   };
 
   const sesiones = leerSesiones();
@@ -131,17 +134,74 @@ export function guardarMarca(idSesion, criterio, valor) {
 
   const sesiones = leerSesiones();
   const sesion = buscarSesion(sesiones, idSesion);
+  exigirAbierta(sesion);
+
+  sesion.marcas[criterio] = valor;
+  // La causa es solo de un 0: marcar 1 (o dejar sin evaluar) la borra.
+  if (valor !== 0) {
+    quitarJustificacion(sesion, criterio);
+  }
+  escribirSesiones(sesiones);
+  return copiar(sesion);
+}
+
+// Causa opcional de un 0 (punto 2.1, paso 4): un código de «incumplimiento
+// demostrado» del mismo criterio (por ejemplo, C3-I01), o null para quitarla.
+// Solo con la sesión abierta y el criterio en 0, y nunca es necesaria para
+// cerrar. Guarda también la versión del catálogo, para saber qué texto tenía
+// cada código exportado. Las causas de «no evaluable» (C3-N01…) no van aquí:
+// esas no son un 0.
+export function guardarJustificacion(idSesion, criterio, codigo, versionCatalogo) {
+  if (!CRITERIOS.includes(criterio)) {
+    throw new Error(`Criterio inválido: ${String(criterio)}`);
+  }
+  if (codigo !== null && (typeof codigo !== 'string' || !codigo.startsWith(`${criterio}-I`))) {
+    throw new Error(`Causa inválida para ${criterio}: se espera un código como ${criterio}-I01`);
+  }
+  if (codigo !== null && !(Number.isInteger(versionCatalogo) && versionCatalogo > 0)) {
+    throw new Error('Falta la versión del catálogo de justificaciones');
+  }
+
+  const sesiones = leerSesiones();
+  const sesion = buscarSesion(sesiones, idSesion);
+  exigirAbierta(sesion);
+  if (sesion.marcas[criterio] !== 0) {
+    throw new Error(`${criterio} no está marcado con 0: solo un 0 lleva causa`);
+  }
+
+  if (codigo === null) {
+    quitarJustificacion(sesion, criterio);
+  } else {
+    // Las sesiones guardadas antes de las justificaciones no tienen el campo.
+    sesion.justificaciones ??= { C1: null, C2: null, C3: null, C4: null };
+    sesion.justificaciones[criterio] = codigo;
+    sesion.versionCatalogo = versionCatalogo;
+  }
+  escribirSesiones(sesiones);
+  return copiar(sesion);
+}
+
+// Las marcas y sus causas se cambian solo con la sesión abierta: una cerrada
+// es inmutable (RN4) y una pausada hay que retomarla primero.
+function exigirAbierta(sesion) {
   if (sesion.estado === 'cerrada') {
     throw new Error('La sesión está cerrada y no se puede modificar (RN4)');
   }
-
   if (sesion.estado !== 'abierta') {
     throw new Error('Las marcas se corrigen solo con la sesión abierta: retómala primero');
   }
+}
 
-  sesion.marcas[criterio] = valor;
-  escribirSesiones(sesiones);
-  return copiar(sesion);
+// Quita la causa de un criterio. Si ya no queda ninguna, la versión del
+// catálogo tampoco aplica y se borra.
+function quitarJustificacion(sesion, criterio) {
+  if (!sesion.justificaciones?.[criterio]) {
+    return;
+  }
+  sesion.justificaciones[criterio] = null;
+  if (CRITERIOS.every((c) => !sesion.justificaciones[c])) {
+    sesion.versionCatalogo = null;
+  }
 }
 
 // Pausa una sesión abierta para retomarla después. Deja de ser la sesión

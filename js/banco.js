@@ -1,9 +1,11 @@
 // banco.js — carga de datos desde data/: las preguntas del banco
-// (data/banco.json, RF-02) y las micro-guías (data/microguias.json, RF-06).
+// (data/banco.json, RF-02), las micro-guías (data/microguias.json, RF-06) y
+// el catálogo de justificaciones (data/justificaciones.json, punto 2.1).
 // No toca la pantalla: así se puede probar con node --test.
 // El banco se amplía editando el JSON, sin tocar código (RNF-09), o
 // importando un archivo con el mismo formato desde la app (RF-13).
 
+import { CRITERIOS } from './motor.js';
 import { CONTEXTOS, leerBancoImportado } from './almacen.js';
 
 export const TIPOS_LIPMAN = {
@@ -17,6 +19,11 @@ export const LARGO_MAXIMO_TEXTO = 500;
 
 let bancoIncluido = null;
 let microguias = null;
+let justificaciones = null;
+
+// Las dos familias de cada criterio en el catálogo (punto 2.1), con la letra
+// que llevan sus códigos: C3-I01 es de incumplimiento y C3-N01, no evaluable.
+const FAMILIAS = { incumplimiento: 'I', noEvaluable: 'N' };
 
 // Banco incluido en la app. Se descarga una sola vez y queda en memoria.
 async function cargarBancoIncluido() {
@@ -163,4 +170,86 @@ export function microguiaEnLinea(parrafos) {
   return parrafos
     .map(({ etiqueta, texto }) => (etiqueta ? `${etiqueta}: ${texto}` : texto))
     .join(' ');
+}
+
+// Catálogo de justificaciones (punto 2.1 del cliente). Se revisa al cargarlo,
+// porque sus códigos quedan en registros que ya no se pueden cambiar (RN4).
+// Si el archivo tiene errores, se rechaza con la lista de qué corregir, y la
+// app sigue funcionando sin la lista de causas.
+// Se descarga una sola vez y queda en memoria.
+export async function cargarJustificaciones() {
+  if (!justificaciones) {
+    const respuesta = await fetch('data/justificaciones.json');
+    if (!respuesta.ok) {
+      throw new Error(`No se pudo cargar el catálogo de justificaciones (HTTP ${respuesta.status})`);
+    }
+    const revision = validarJustificaciones(await respuesta.json());
+    if (!revision.ok) {
+      throw new Error(`El catálogo de justificaciones tiene errores: ${revision.errores.join(' ')}`);
+    }
+    justificaciones = revision.catalogo;
+  }
+  return justificaciones;
+}
+
+// Revisa el catálogo: «version» es un entero mayor que 0, y C1 a C4 tienen
+// sus dos familias, cada una con al menos una opción. Cada opción tiene un
+// código único con su criterio, la letra de su familia y dos dígitos
+// (C3-I01), un texto y, si quiere, un detalle.
+// Función pura: devuelve los errores encontrados o el catálogo listo.
+export function validarJustificaciones(datos) {
+  const errores = [];
+  if (!Number.isInteger(datos?.version) || datos.version < 1) {
+    errores.push('«version» debe ser un número entero mayor que 0.');
+  }
+
+  const codigos = new Set();
+  for (const criterio of CRITERIOS) {
+    for (const [familia, letra] of Object.entries(FAMILIAS)) {
+      const opciones = datos?.criterios?.[criterio]?.[familia];
+      if (!Array.isArray(opciones) || opciones.length === 0) {
+        errores.push(`${criterio}: falta la lista «${familia}» o está vacía.`);
+        continue;
+      }
+      const forma = new RegExp(`^${criterio}-${letra}\\d{2}$`);
+      opciones.forEach((opcion, indice) => {
+        const donde = `${criterio}, ${familia}, opción ${indice + 1}`;
+        const { codigo, texto, detalle } = opcion ?? {};
+        if (typeof codigo !== 'string' || !forma.test(codigo)) {
+          errores.push(`${donde}: el código debe tener la forma ${criterio}-${letra}01.`);
+        } else if (codigos.has(codigo)) {
+          errores.push(`${donde}: el código ${codigo} está repetido.`);
+        }
+        codigos.add(codigo);
+        if (typeof texto !== 'string' || texto.trim() === '') {
+          errores.push(`${donde}: falta el «texto».`);
+        }
+        if (detalle !== undefined && (typeof detalle !== 'string' || detalle.trim() === '')) {
+          errores.push(`${donde}: «detalle» es opcional, pero si está debe tener texto.`);
+        }
+      });
+    }
+  }
+
+  return errores.length > 0
+    ? { ok: false, errores, catalogo: null }
+    : { ok: true, errores: [], catalogo: datos };
+}
+
+// Texto de una causa a partir de su código. Si el catálogo no cargó o ya no
+// trae ese código (por ejemplo, porque una versión nueva lo retiró), devuelve
+// el mismo código: así el resultado muestra igual qué se eligió.
+export function textoJustificacion(catalogo, codigo) {
+  if (!catalogo) {
+    return codigo;
+  }
+  for (const criterio of CRITERIOS) {
+    for (const familia of Object.keys(FAMILIAS)) {
+      const opcion = catalogo.criterios[criterio][familia].find((o) => o.codigo === codigo);
+      if (opcion) {
+        return opcion.texto;
+      }
+    }
+  }
+  return codigo;
 }

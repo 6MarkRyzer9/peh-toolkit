@@ -349,6 +349,68 @@ textarea:focus-visible {
   margin: 4px 0 8px;
 }
 
+/* Causa del 0 (punto 2.1 del cliente): lista opcional dentro de la tarjeta
+   del criterio, sin tapar nada, con el mismo separador que la micro-guía.
+   Cada causa es un botón de al menos 44 px de alto con el relieve de
+   siempre. La elegida se hunde y se marca con el acento, igual que el
+   contexto elegido en «Crear sesión», y lleva ✓ para no depender del color
+   (RNF-14). */
+.causas-panel {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--sombra-oscura);
+}
+
+.causas-titulo {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.causas-opciones {
+  display: grid;
+  gap: 8px;
+}
+
+.boton-causa {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.3;
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.boton-causa[aria-pressed="true"] {
+  font-weight: 600;
+  box-shadow: inset 4px 4px 8px var(--sombra-oscura), inset -4px -4px 8px var(--sombra-clara);
+  outline: 2px solid var(--acento);
+}
+
+/* El ✓ es solo visual: el lector de pantalla ya anuncia «presionado». */
+.boton-causa[aria-pressed="true"]::before {
+  content: "✓ ";
+  content: "✓ " / "";
+}
+
+/* El contorno de foco sigue visible también en la causa elegida. */
+.boton-causa:focus-visible {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.causa-detalle {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--texto-suave);
+}
+
 /* Pantalla de resultado */
 
 .veredicto {
@@ -382,6 +444,12 @@ textarea:focus-visible {
   margin: 8px 0 0;
   font-size: 0.9rem;
   color: var(--texto-suave);
+}
+
+/* Causa elegida al marcar 0 (punto 2.1), entre el título y la micro-guía. */
+.causa-elegida {
+  margin: 8px 0 0;
+  font-size: 0.95rem;
 }
 
 .acciones-sesion {

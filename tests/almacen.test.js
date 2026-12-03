@@ -8,6 +8,7 @@ import {
   crearSesion,
   obtenerSesionActiva,
   guardarMarca,
+  guardarJustificacion,
   cerrarSesion,
   pausarSesion,
   retomarSesion,
@@ -40,12 +41,14 @@ beforeEach(() => {
   usarAlmacenamiento(new AlmacenamientoFalso());
 });
 
-test('crearSesion guarda la sesión abierta, activa y con los criterios sin evaluar', () => {
+test('crearSesion guarda la sesión abierta, activa, sin evaluar y sin causas', () => {
   const sesion = crearSesion({ contexto: 'catedra', codigoEvaluado: 'a7k2' });
 
   assert.equal(sesion.estado, 'abierta');
   assert.equal(sesion.codigoEvaluado, 'A7K2'); // se normaliza a mayúsculas
   assert.deepEqual(sesion.marcas, { C1: null, C2: null, C3: null, C4: null });
+  assert.deepEqual(sesion.justificaciones, { C1: null, C2: null, C3: null, C4: null });
+  assert.equal(sesion.versionCatalogo, null);
   assert.equal(sesion.peh, null);
   assert.equal(obtenerSesionActiva().id, sesion.id);
   assert.equal(listarSesiones().length, 1);
@@ -266,6 +269,120 @@ test('codigosUsados reúne los códigos de las sesiones abiertas, pausadas y cer
   crearSesion({ contexto: 'rrhh', codigoEvaluado: 'XK21' });
 
   assert.deepEqual([...codigosUsados()].sort(), ['A7K2', 'B1Z9', 'XK21']);
+});
+
+// Punto 2.1, paso 4: al marcar 0 se puede elegir, con un toque, una causa del
+// catálogo de «incumplimiento demostrado». Es opcional.
+
+test('guardarJustificacion guarda, cambia y quita la causa de un 0', () => {
+  const { id } = crearSesion({ contexto: 'catedra', codigoEvaluado: 'A7K2' });
+  guardarMarca(id, 'C3', 0);
+
+  guardarJustificacion(id, 'C3', 'C3-I01', 1);
+  // Simula una recarga: la causa sigue ahí (RNF-08).
+  let recargada = obtenerSesionActiva();
+  assert.equal(recargada.justificaciones.C3, 'C3-I01');
+  assert.equal(recargada.versionCatalogo, 1);
+
+  guardarJustificacion(id, 'C3', 'C3-I04', 1);
+  assert.equal(obtenerSesionActiva().justificaciones.C3, 'C3-I04');
+
+  guardarJustificacion(id, 'C3', null);
+  recargada = obtenerSesionActiva();
+  assert.equal(recargada.justificaciones.C3, null);
+  assert.equal(recargada.marcas.C3, 0); // quitar la causa no cambia la marca
+  assert.equal(recargada.versionCatalogo, null); // sin causas, la versión no aplica
+});
+
+test('marcar 1 después de un 0 borra su causa, y repetir el 0 la conserva', () => {
+  const { id } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
+  guardarMarca(id, 'C1', 0);
+  guardarJustificacion(id, 'C1', 'C1-I02', 1);
+  guardarMarca(id, 'C3', 0);
+  guardarJustificacion(id, 'C3', 'C3-I01', 1);
+
+  // Un segundo 0 (por ejemplo, Shift+1 dos veces) no borra la causa.
+  assert.equal(guardarMarca(id, 'C1', 0).justificaciones.C1, 'C1-I02');
+
+  const corregida = guardarMarca(id, 'C1', 1);
+  assert.deepEqual(corregida.justificaciones, { C1: null, C2: null, C3: 'C3-I01', C4: null });
+  assert.equal(corregida.versionCatalogo, 1); // C3 conserva la suya
+
+  // Volver a marcar 0 no recupera la causa borrada.
+  assert.equal(guardarMarca(id, 'C1', 0).justificaciones.C1, null);
+  assert.equal(guardarMarca(id, 'C3', 1).versionCatalogo, null);
+});
+
+test('la causa es opcional y no bloquea el cierre; la elegida queda en el registro', () => {
+  const { id } = crearSesion({ contexto: 'rrhh', codigoEvaluado: 'XK21' });
+  guardarMarca(id, 'C1', 1);
+  guardarMarca(id, 'C2', 0); // sin causa
+  guardarMarca(id, 'C3', 0);
+  guardarJustificacion(id, 'C3', 'C3-I05', 1);
+  guardarMarca(id, 'C4', 1);
+
+  const cerrada = cerrarSesion(id, { peh: 0, criteriosFallidos: ['C2', 'C3'] });
+
+  assert.equal(cerrada.estado, 'cerrada');
+  assert.deepEqual(cerrada.justificaciones, { C1: null, C2: null, C3: 'C3-I05', C4: null });
+  assert.equal(cerrada.versionCatalogo, 1);
+});
+
+test('con la sesión cerrada, la causa no se cambia ni se quita (RN4)', () => {
+  const { id } = crearSesion({ contexto: 'catedra', codigoEvaluado: 'A7K2' });
+  for (const criterio of ['C1', 'C2', 'C4']) {
+    guardarMarca(id, criterio, 1);
+  }
+  guardarMarca(id, 'C3', 0);
+  guardarJustificacion(id, 'C3', 'C3-I01', 1);
+  cerrarSesion(id, { peh: 0, criteriosFallidos: ['C3'] });
+
+  assert.throws(() => guardarJustificacion(id, 'C3', 'C3-I02', 1), /RN4/);
+  assert.throws(() => guardarJustificacion(id, 'C3', null), /RN4/);
+  assert.equal(listarSesiones()[0].justificaciones.C3, 'C3-I01');
+});
+
+test('guardarJustificacion acepta solo una causa de incumplimiento del criterio, en un 0', () => {
+  const { id } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
+  guardarMarca(id, 'C3', 1);
+  assert.throws(() => guardarJustificacion(id, 'C3', 'C3-I01', 1), /solo un 0/);
+  assert.throws(() => guardarJustificacion(id, 'C4', 'C4-I01', 1), /solo un 0/); // sin evaluar
+
+  guardarMarca(id, 'C3', 0);
+  assert.throws(() => guardarJustificacion(id, 'C3', 'C2-I01', 1), /Causa inválida/);
+  // Una causa de «no evaluable» no es un 0 (punto 2.1, tarea 8).
+  assert.throws(() => guardarJustificacion(id, 'C3', 'C3-N05', 1), /Causa inválida/);
+  assert.throws(() => guardarJustificacion(id, 'C3', 'C3-I01'), /versión/);
+  assert.throws(() => guardarJustificacion(id, 'C5', 'C5-I01', 1), /Criterio inválido/);
+
+  // Con la sesión en pausa, primero hay que retomarla.
+  pausarSesion(id);
+  assert.throws(() => guardarJustificacion(id, 'C3', 'C3-I01', 1), /retómala/);
+  assert.equal(listarSesiones()[0].justificaciones.C3, null);
+});
+
+test('una sesión guardada antes de las justificaciones también acepta causas', () => {
+  const falso = new AlmacenamientoFalso();
+  const antigua = {
+    id: 'antigua-1',
+    codigoEvaluado: 'V1EJ',
+    contexto: 'aula',
+    estado: 'pausada',
+    fechaInicio: '2026-11-20T15:00:00.000Z',
+    fechaCierre: null,
+    marcas: { C1: 0, C2: 0, C3: null, C4: null },
+    peh: null,
+    criteriosFallidos: [],
+  };
+  falso.setItem('peh.sesiones', JSON.stringify([antigua]));
+  usarAlmacenamiento(falso);
+
+  retomarSesion('antigua-1');
+  guardarMarca('antigua-1', 'C1', 1); // sin el campo, corregir un 0 no falla
+  const conCausa = guardarJustificacion('antigua-1', 'C2', 'C2-I03', 1);
+
+  assert.deepEqual(conCausa.justificaciones, { C1: null, C2: 'C2-I03', C3: null, C4: null });
+  assert.equal(conCausa.versionCatalogo, 1);
 });
 
 // Sesiones de ejemplo para los filtros del historial (RF-10).
