@@ -25,7 +25,7 @@ El cliente declaró que aprobaría el MVP tal como está: **nada de esto condici
 | 5 | Textos: datos, RN7 y pausas | 2.7, 2.3 y 2.6 c | 0,75–1 h | Antes del 29-11 | Hecha (28-11) |
 | 6 | Sesiones retomables con lo que les falta | 2.1, paso 7 | 0,25–0,5 h | Antes del 29-11 | Hecha (29-11) |
 | 7 | Justificación opcional al marcar 0 | 2.1, pasos 4 y 6 | 1,5–2 h | Hito 3 o entrega final | Hecha (29-11) |
-| 8 | «No evaluable» | 2.1, pasos 1 a 3 | 1–1,5 h | Hito 3 o entrega final | Pendiente |
+| 8 | «No evaluable» | 2.1, pasos 1 a 3 | 1–1,5 h | Hito 3 o entrega final | Hecha (03-12) |
 | 9 | Marco de la pregunta | 2.3 | 1–1,5 h | Entrega final (10-12) | Pendiente |
 | 10 | Etiqueta contextual (nueva RN8) | 2.5 | 1,5–2 h | Backlog del cliente | Pendiente |
 | 11 | «Otro (escribir)» en las justificaciones | 2.1, paso 5 | 1 h | Backlog del cliente | Pendiente |
@@ -156,6 +156,14 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
 
 **Listo cuando:** las pruebas comprueban que «No evaluable» deja el criterio en `null`, guarda la causa y no permite cerrar, y que una marca posterior la reemplaza.
 
+**Cómo quedó (03-12):**
+- «No evaluable» es el último botón de la micro-guía («?»). Así la tarjeta en reposo no cambia y la acción queda a un toque de 1 y 0. Una línea de ayuda bajo el veredicto dice dónde está.
+- La lista de causas aparece bajo la micro-guía, con el mismo estilo que las causas de un 0. Abrirla no cambia nada, y «Cancelar» la cierra. Al elegir una causa, se ve solo esa, con el aviso del cliente, y el estado del criterio pasa a «no evaluable».
+- La causa va en el mismo campo `justificaciones`: la letra del código (`I` o `N`) dice de qué familia es. No hizo falta otro campo ni tocar el motor.
+- Una marca posterior reemplaza la causa (como propone esta tarea): una sesión cerrada nunca lleva códigos `N`, así que la exportación no cambia. Queda abierta la pregunta 3.
+- «Sesiones sin cerrar» agrega una línea por criterio: «C3 no evaluable: El evaluador carece de competencia disciplinar para juzgar C3».
+- El aviso usa el texto del cliente tal cual, con «usted» («Puede reinterrogar…»), aunque el resto de la app trata de «tú».
+
 ## Tarea 9 · Marco de la pregunta (2.3)
 
 - **En el banco:** campo opcional `marco` en las plantillas (validación, importador, README y `data/banco.json`). Hoy el importador descarta en silencio los campos que no conoce (`js/banco.js:105`): un banco con `marco` se importaría, pero sin ese dato.
@@ -206,7 +214,7 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
 
 1. **Código repetido escrito a mano: ¿bloquear o avisar?** En el modelo de datos de la ERS (figura 5), un evaluado tiene un código único y puede participar en varias sesiones. Si se bloquea, no se podría reusar el código para volver a evaluar a la misma persona. Proponemos: los códigos generados nunca se repiten, y uno escrito a mano que ya existe muestra un aviso, sin bloquear. Así quedó en la tarea 4 mientras el cliente responde; pasar a bloquear es un cambio pequeño.
 2. **Derivar un criterio: ¿quién marca C3 después, y en qué dispositivo?** Si lo marca otra persona en la misma sesión, el registro no lo refleja: el MVP no guarda quién marca, y RN6 dice un evaluador por sesión.
-3. **Causa de «no evaluable» al cerrar:** si después de reinterrogar se marca 1 o 0, ¿se conserva en el registro que antes fue «no evaluable», o se descarta?
+3. **Causa de «no evaluable» al cerrar:** si después de reinterrogar se marca 1 o 0, ¿se conserva en el registro que antes fue «no evaluable», o se descarta? Hoy la app la descarta (tarea 8): la marca la reemplaza y la exportación no cambia. Conservarla pediría un campo nuevo y una columna al final de la exportación.
 4. **Versión ampliada de la micro-guía de C3:** ya hay un borrador en la app (tarea 1), armado solo con el texto de su documento: los dos regímenes con sus ejemplos de 0, el riesgo de buscar consenso donde no lo hay y la necesidad de un marco. Falta que el cliente lo valide o lo corrija en `data/microguias.json`.
 5. **Plazos:** ¿qué entra en la 1.0 (29-11) y qué en la entrega final (10-12)?
 6. **Códigos del catálogo de justificaciones:** los textos son los suyos (punto 2.1). Los códigos los numeramos en el orden de su documento (`C1-I01`…), y sus paréntesis quedaron como aclaración bajo el texto («Régimen de forma», «Por ejemplo, …»). Conviene que los valide antes de que haya registros reales: después, un código ya no se puede cambiar.

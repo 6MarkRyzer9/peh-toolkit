@@ -28,6 +28,7 @@ Las preguntas no ponderan en el veredicto, pero condicionan la validez del juici
 - Preguntas sugeridas por contexto y tipo Lipman, que se pueden editar o agregar durante la sesión sin tocar el banco.
 - Micro-guía de cada criterio, pausar y retomar sesiones (la pantalla de inicio lista las que siguen sin cerrar y qué criterios les faltan), y cierre con confirmación.
 - Al marcar 0, la causa se puede elegir con un toque de un catálogo del cliente («Afirmó algo factualmente falso», por ejemplo). Es opcional y no bloquea el cierre; el resultado la muestra y la exportación lleva su código.
+- Si un criterio no se pudo evaluar (no se alcanzó a preguntar, la pregunta no lo permitía o quien evalúa no tiene la competencia para juzgar C3), «No evaluable» lo deja sin evaluar con su causa, en vez de registrar un 0 que no se demostró. La sesión queda pendiente hasta reinterrogar o derivar ese criterio, y la pantalla de inicio muestra la causa al retomarla.
 - Sesiones cerradas inmutables, historial con filtros y exportación a CSV (compatible con Excel) y JSON.
 - Importación de un banco de preguntas propio desde un archivo JSON.
 - Si el navegador no deja guardar, la app avisa y ofrece un respaldo: nunca pierde la sesión.
@@ -63,6 +64,7 @@ Cada sesión cerrada se exporta como una fila del CSV o un objeto del JSON, con 
 
 - **El intervalo entre `fecha_inicio` y `fecha_cierre` incluye el tiempo en pausa: no mide la duración de la evaluación.**
 - `justificaciones` y `version_catalogo` se agregaron después (punto 2.1 del cliente). En las sesiones sin causas, y en las guardadas con versiones anteriores de la app, van vacías.
+- Las causas de «no evaluable» nunca llegan a la exportación: para cerrar la sesión hay que marcar 1 o 0 en ese criterio, y esa marca reemplaza la causa.
 - Las sesiones guardadas con versiones anteriores de la app tienen sus fechas en UTC, con «Z» (por ejemplo, `2026-11-24T23:00:00.000Z`). Es el mismo instante, escrito de otra forma.
 - Los códigos que genera la app no se repiten dentro de un dispositivo, pero uno escrito a mano puede repetirse (por ejemplo, al volver a evaluar a la misma persona). Para identificar una sesión sin ambigüedad, también al juntar exportaciones de varios dispositivos, se usa `id_sesion`.
 - El CSV va en UTF-8 con BOM y separador `;`, para abrirlo directo en Excel con configuración chilena.
@@ -119,7 +121,7 @@ La app revisa el archivo antes de aceptarlo y explica qué corregir. El banco im
 
 Las causas que la app ofrece al marcar 0 vienen de la retroalimentación del cliente (punto 2.1) y están en `data/justificaciones.json`. Se ajustan editando ese archivo, sin tocar el código:
 
-- Cada criterio tiene dos listas: `incumplimiento` (incumplimiento demostrado, la que aparece al marcar 0) y `noEvaluable` (evidencia insuficiente, que la app todavía no muestra).
+- Cada criterio tiene dos listas: `incumplimiento` (incumplimiento demostrado, la que aparece al marcar 0) y `noEvaluable` (evidencia insuficiente, la que aparece con «No evaluable», al final de la micro-guía).
 - Cada opción tiene `codigo`, `texto` y, si hace falta, `detalle`: una aclaración en letra más chica bajo el texto.
 - El código lleva el criterio, `I` o `N` según la lista, y dos dígitos: `C3-I01`. Nunca cambia de significado ni se reutiliza, porque queda guardado en sesiones cerradas.
 - Al cambiar textos u opciones, se sube `version`: cada sesión exporta la versión de donde vienen sus códigos.

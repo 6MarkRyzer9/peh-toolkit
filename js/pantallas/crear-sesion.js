@@ -2,20 +2,22 @@
 // código del evaluado (RF-01). El código se genera solo al elegir el
 // contexto, «Otro código» lo cambia y también se puede escribir uno a mano
 // (punto 2.4 del cliente). También lista las sesiones sin cerrar, con lo que
-// les falta, «Retomar» y «Descartar» (punto 2.1, paso 7), y tiene respuesta
-// táctil inspirada en Liquid Glass (js/tactil.js) sin cambiar el diseño en
-// reposo.
+// les falta y la causa de cada criterio «no evaluable», «Retomar» y
+// «Descartar» (punto 2.1, pasos 3 y 7), y tiene respuesta táctil inspirada
+// en Liquid Glass (js/tactil.js) sin cambiar el diseño en reposo.
 
-import { calcularVeredicto } from '../motor.js';
+import { CRITERIOS, calcularVeredicto } from '../motor.js';
 import {
   crearSesion,
   listarRetomables,
   retomarSesion,
   descartarSesion,
   codigosUsados,
+  causaNoEvaluable,
   PATRON_CODIGO,
   ErrorAlmacenamiento,
 } from '../almacen.js';
+import { cargarJustificaciones, textoJustificacion } from '../banco.js';
 import { generarCodigo } from '../codigo.js';
 import {
   superficieTactil,
@@ -33,9 +35,20 @@ export const NOMBRES_CONTEXTO = {
 };
 
 let avisarRetomar = () => {};
+let catalogo = null; // para el texto de las causas de «no evaluable»
 
 export function iniciarCrearSesion({ alCrear, alRetomar }) {
   avisarRetomar = alRetomar;
+
+  // Mientras el catálogo no carga, una causa se muestra con su código; al
+  // cargar, se cambia por su texto. Si no carga, queda el código.
+  cargarJustificaciones()
+    .then((cargado) => {
+      catalogo = cargado;
+      actualizarTextosNoEvaluable();
+    })
+    .catch((error) => console.warn(error));
+
   const formulario = document.querySelector('#form-crear-sesion');
   const campoCodigo = document.querySelector('#codigo-evaluado');
   const botonOtroCodigo = document.querySelector('#boton-otro-codigo');
@@ -221,4 +234,38 @@ function pintarRetomables() {
     .join('');
 
   contenedor.innerHTML = `<h2 class="titulo-pausadas">Sesiones sin cerrar</h2>${items}`;
+
+  // Debajo de lo que falta, la causa de cada criterio «no evaluable», para
+  // saber al retomar si hay que reinterrogar o derivar (punto 2.1, paso 3).
+  const fichas = contenedor.querySelectorAll('.sesion-item-info');
+  retomables.forEach((sesion, indice) => {
+    fichas[indice].append(...lineasNoEvaluable(sesion));
+  });
+}
+
+// Una línea por criterio «no evaluable»: «C3 no evaluable: El evaluador
+// carece de competencia disciplinar para juzgar C3». Se arma con textContent:
+// el texto viene del catálogo y el código del almacenamiento, y ninguno se
+// interpreta como HTML.
+function lineasNoEvaluable(sesion) {
+  return CRITERIOS.filter((criterio) => causaNoEvaluable(sesion, criterio)).map((criterio) => {
+    const linea = document.createElement('span');
+    linea.className = 'sesion-item-detalle';
+    linea.dataset.criterio = criterio;
+    linea.dataset.causa = causaNoEvaluable(sesion, criterio);
+    linea.textContent = textoNoEvaluable(criterio, linea.dataset.causa);
+    return linea;
+  });
+}
+
+function textoNoEvaluable(criterio, codigo) {
+  return `${criterio} no evaluable: ${textoJustificacion(catalogo, codigo)}`;
+}
+
+// Cuando el catálogo termina de cargar, cambia los códigos por sus textos sin
+// volver a armar la lista.
+function actualizarTextosNoEvaluable() {
+  for (const linea of document.querySelectorAll('#lista-retomables [data-causa]')) {
+    linea.textContent = textoNoEvaluable(linea.dataset.criterio, linea.dataset.causa);
+  }
 }

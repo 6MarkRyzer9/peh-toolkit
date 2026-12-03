@@ -3,12 +3,15 @@
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { calcularVeredicto } from '../js/motor.js';
 import {
   usarAlmacenamiento,
   crearSesion,
   obtenerSesionActiva,
   guardarMarca,
   guardarJustificacion,
+  guardarNoEvaluable,
+  causaNoEvaluable,
   cerrarSesion,
   pausarSesion,
   retomarSesion,
@@ -383,6 +386,135 @@ test('una sesión guardada antes de las justificaciones también acepta causas',
 
   assert.deepEqual(conCausa.justificaciones, { C1: null, C2: 'C2-I03', C3: null, C4: null });
   assert.equal(conCausa.versionCatalogo, 1);
+});
+
+// Punto 2.1, pasos 1 a 3: «No evaluable» no es un 0. El criterio queda sin
+// evaluar, con una causa de «evidencia insuficiente», y la sesión no se
+// cierra hasta reinterrogar o derivar ese criterio.
+
+test('«No evaluable» deja el criterio sin evaluar, guarda la causa y no deja cerrar (RN3)', () => {
+  const { id } = crearSesion({ contexto: 'catedra', codigoEvaluado: 'A7K2' });
+  for (const criterio of ['C1', 'C2', 'C4']) {
+    guardarMarca(id, criterio, 1);
+  }
+
+  guardarNoEvaluable(id, 'C3', 'C3-N05', 1);
+  // Simula una recarga: la causa sigue ahí (RNF-08).
+  const recargada = obtenerSesionActiva();
+  assert.equal(recargada.marcas.C3, null);
+  assert.equal(recargada.justificaciones.C3, 'C3-N05');
+  assert.equal(recargada.versionCatalogo, 1);
+  assert.equal(causaNoEvaluable(recargada, 'C3'), 'C3-N05');
+
+  // El motor no cambia: C3 cuenta como sin evaluar y no hay veredicto.
+  const veredicto = calcularVeredicto(recargada.marcas);
+  assert.equal(veredicto.peh, null);
+  assert.deepEqual(veredicto.faltan, ['C3']);
+  assert.throws(() => cerrarSesion(id, { peh: 1, criteriosFallidos: [] }), /RN3/);
+});
+
+test('«No evaluable» deja sin marca un criterio que ya la tenía, y reemplaza su causa', () => {
+  const { id } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
+  guardarMarca(id, 'C1', 1);
+  guardarMarca(id, 'C3', 0);
+  guardarJustificacion(id, 'C3', 'C3-I01', 1);
+
+  assert.equal(guardarNoEvaluable(id, 'C1', 'C1-N02', 1).marcas.C1, null);
+  const sesion = guardarNoEvaluable(id, 'C3', 'C3-N01', 1);
+  assert.deepEqual(sesion.marcas, { C1: null, C2: null, C3: null, C4: null });
+  assert.deepEqual(sesion.justificaciones, { C1: 'C1-N02', C2: null, C3: 'C3-N01', C4: null });
+  assert.equal(causaNoEvaluable(sesion, 'C3'), 'C3-N01');
+});
+
+test('marcar 1 o 0 después de reinterrogar reemplaza la causa de «no evaluable»', () => {
+  const { id } = crearSesion({ contexto: 'rrhh', codigoEvaluado: 'XK21' });
+  guardarNoEvaluable(id, 'C2', 'C2-N01', 1);
+  guardarNoEvaluable(id, 'C3', 'C3-N02', 1);
+
+  let sesion = guardarMarca(id, 'C2', 1);
+  assert.equal(sesion.justificaciones.C2, null);
+  assert.equal(sesion.versionCatalogo, 1); // C3 conserva la suya
+
+  // Un 0 tampoco la conserva: si corresponde, se elige una de incumplimiento.
+  sesion = guardarMarca(id, 'C3', 0);
+  assert.equal(sesion.justificaciones.C3, null);
+  assert.equal(sesion.versionCatalogo, null); // sin causas, la versión no aplica
+  assert.equal(guardarJustificacion(id, 'C3', 'C3-I07', 1).justificaciones.C3, 'C3-I07');
+});
+
+test('quitar la causa de «no evaluable» deja el criterio sin evaluar, sin tocar la de un 0', () => {
+  const { id } = crearSesion({ contexto: 'catedra', codigoEvaluado: 'A7K2' });
+  guardarNoEvaluable(id, 'C4', 'C4-N01', 1);
+  guardarMarca(id, 'C2', 0);
+  guardarJustificacion(id, 'C2', 'C2-I03', 1);
+
+  // Dejarlo sin marca no cambia nada: ya estaba sin evaluar.
+  assert.equal(guardarMarca(id, 'C4', null).justificaciones.C4, 'C4-N01');
+
+  let sesion = guardarNoEvaluable(id, 'C4', null);
+  assert.equal(sesion.marcas.C4, null);
+  assert.equal(sesion.justificaciones.C4, null);
+  assert.equal(causaNoEvaluable(sesion, 'C4'), null);
+
+  // Con null, la causa de un 0 queda igual: no es de «no evaluable».
+  sesion = guardarNoEvaluable(id, 'C2', null);
+  assert.equal(sesion.marcas.C2, 0);
+  assert.equal(sesion.justificaciones.C2, 'C2-I03');
+  assert.equal(causaNoEvaluable(sesion, 'C2'), null);
+});
+
+test('guardarNoEvaluable acepta solo una causa de «no evaluable» del criterio, con la sesión abierta', () => {
+  const { id } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
+  // Una causa de incumplimiento sí es un 0: va con guardarJustificacion.
+  assert.throws(() => guardarNoEvaluable(id, 'C3', 'C3-I01', 1), /Causa inválida/);
+  assert.throws(() => guardarNoEvaluable(id, 'C3', 'C2-N01', 1), /Causa inválida/);
+  assert.throws(() => guardarNoEvaluable(id, 'C3', 'C3-N05'), /versión/);
+  assert.throws(() => guardarNoEvaluable(id, 'C5', 'C5-N01', 1), /Criterio inválido/);
+
+  // Con la sesión en pausa, primero hay que retomarla.
+  pausarSesion(id);
+  assert.throws(() => guardarNoEvaluable(id, 'C3', 'C3-N05', 1), /retómala/);
+  assert.equal(listarSesiones()[0].justificaciones.C3, null);
+});
+
+test('una sesión cerrada no guarda causas de «no evaluable» ni acepta nuevas (RN4)', () => {
+  const { id } = crearSesion({ contexto: 'catedra', codigoEvaluado: 'A7K2' });
+  guardarNoEvaluable(id, 'C3', 'C3-N05', 1);
+  for (const criterio of ['C1', 'C2', 'C3', 'C4']) {
+    guardarMarca(id, criterio, 1);
+  }
+  const cerrada = cerrarSesion(id, { peh: 1, criteriosFallidos: [] });
+
+  // Para cerrar, C3 se marcó, y esa marca reemplazó la causa.
+  assert.deepEqual(cerrada.justificaciones, { C1: null, C2: null, C3: null, C4: null });
+  assert.equal(cerrada.versionCatalogo, null);
+
+  assert.throws(() => guardarNoEvaluable(id, 'C3', 'C3-N05', 1), /RN4/);
+  assert.throws(() => guardarNoEvaluable(id, 'C3', null), /RN4/);
+  assert.equal(listarSesiones()[0].marcas.C3, 1);
+});
+
+test('una sesión guardada antes de las justificaciones también puede quedar «no evaluable»', () => {
+  const falso = new AlmacenamientoFalso();
+  const antigua = {
+    id: 'antigua-2',
+    codigoEvaluado: 'V1EJ',
+    contexto: 'catedra',
+    estado: 'abierta',
+    fechaInicio: '2026-11-20T15:00:00.000Z',
+    fechaCierre: null,
+    marcas: { C1: 1, C2: 1, C3: 0, C4: 1 },
+    peh: null,
+    criteriosFallidos: [],
+  };
+  falso.setItem('peh.sesiones', JSON.stringify([antigua]));
+  usarAlmacenamiento(falso);
+
+  assert.equal(causaNoEvaluable(listarSesiones()[0], 'C3'), null);
+  const sesion = guardarNoEvaluable('antigua-2', 'C3', 'C3-N05', 1);
+  assert.equal(sesion.marcas.C3, null);
+  assert.deepEqual(sesion.justificaciones, { C1: null, C2: null, C3: 'C3-N05', C4: null });
+  assert.equal(sesion.versionCatalogo, 1);
 });
 
 // Sesiones de ejemplo para los filtros del historial (RF-10).

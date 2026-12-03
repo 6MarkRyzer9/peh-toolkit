@@ -306,7 +306,8 @@ textarea:focus-visible {
   font-weight: 700;
 }
 
-.boton-guia[aria-expanded="true"] {
+.boton-guia[aria-expanded="true"],
+.boton-no-evaluable[aria-expanded="true"] {
   box-shadow: inset 4px 4px 8px var(--sombra-oscura), inset -4px -4px 8px var(--sombra-clara);
 }
 
@@ -409,6 +410,23 @@ textarea:focus-visible {
   font-size: 0.8rem;
   font-weight: 400;
   color: var(--texto-suave);
+}
+
+/* «No evaluable» (punto 2.1, pasos 1 a 3): el botón va al final de la
+   micro-guía, con el estilo suave de siempre, y su lista usa el mismo panel
+   que las causas de un 0. El aviso del cliente va con el color del texto,
+   no con el suave, para que se lea. */
+.boton-no-evaluable {
+  margin-top: 8px;
+}
+
+.aviso-no-evaluable {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
+}
+
+.causas-panel .enlace-en-tarjeta {
+  margin: 4px auto 0;
 }
 
 /* Pantalla de resultado */
