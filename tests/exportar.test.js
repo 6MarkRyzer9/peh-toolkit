@@ -41,13 +41,14 @@ test('el CSV tiene una fila por sesión con los campos en orden (tabla 1)', () =
   const filas = csv.slice(1).split('\r\n');
 
   assert.equal(filas.length, 3); // encabezado + 2 sesiones
+  // Sin causas (y guardadas antes de las justificaciones): las dos últimas van vacías.
   assert.equal(
     filas[1],
-    'abc-123;A7K2;catedra;2026-11-14T14:00:00.000Z;2026-11-14T14:12:30.000Z;1;1;0;0;0;C3,C4',
+    'abc-123;A7K2;catedra;2026-11-14T14:00:00.000Z;2026-11-14T14:12:30.000Z;1;1;0;0;0;C3,C4;;',
   );
   assert.equal(
     filas[2],
-    'def-456;B1Z9;aula;2026-11-14T15:00:00.000Z;2026-11-14T15:10:00.000Z;1;1;1;1;1;',
+    'def-456;B1Z9;aula;2026-11-14T15:00:00.000Z;2026-11-14T15:10:00.000Z;1;1;1;1;1;;;',
   );
 });
 
@@ -69,6 +70,32 @@ test('las columnas de la tabla 1 van primero y en su orden', () => {
   ]);
 });
 
+test('las columnas nuevas van al final: justificaciones y version_catalogo (punto 2.1)', () => {
+  assert.equal(COLUMNAS_CSV.length, 13);
+  assert.deepEqual(COLUMNAS_CSV.slice(11), ['justificaciones', 'version_catalogo']);
+});
+
+test('las causas se exportan como códigos, en orden de criterio, con la versión del catálogo', () => {
+  const conCausas = {
+    ...SESION_RECHAZADA,
+    marcas: { C1: 0, C2: 1, C3: 0, C4: 0 },
+    criteriosFallidos: ['C1', 'C3', 'C4'],
+    // Claves desordenadas a propósito: el orden lo da el criterio. C4 no tiene causa.
+    justificaciones: { C3: 'C3-I01', C4: null, C1: 'C1-I02', C2: null },
+    versionCatalogo: 1,
+  };
+
+  const fila = generarCsv([conCausas]).slice(1).split('\r\n')[1];
+  assert.equal(
+    fila,
+    'abc-123;A7K2;catedra;2026-11-14T14:00:00.000Z;2026-11-14T14:12:30.000Z;' +
+      '0;1;0;0;0;C1,C3,C4;C1-I02,C3-I01;1',
+  );
+  const [registro] = JSON.parse(generarJson([conCausas]));
+  assert.deepEqual(registro.justificaciones, ['C1-I02', 'C3-I01']);
+  assert.equal(registro.version_catalogo, 1);
+});
+
 test('las fechas con desfase se exportan tal como se guardaron (punto 2.6 b)', () => {
   const local = {
     ...SESION_APROBADA,
@@ -79,7 +106,7 @@ test('las fechas con desfase se exportan tal como se guardaron (punto 2.6 b)', (
   const fila = generarCsv([local]).slice(1).split('\r\n')[1];
   assert.equal(
     fila,
-    'def-456;B1Z9;aula;2026-12-01T10:02:00-03:00;2026-12-01T10:15:30-03:00;1;1;1;1;1;',
+    'def-456;B1Z9;aula;2026-12-01T10:02:00-03:00;2026-12-01T10:15:30-03:00;1;1;1;1;1;;;',
   );
   const [registro] = JSON.parse(generarJson([local]));
   assert.equal(registro.fecha_cierre, '2026-12-01T10:15:30-03:00');
@@ -109,6 +136,8 @@ test('el JSON trae los mismos campos y vuelve a leerse sin pérdida', () => {
       c4: 0,
       peh: 0,
       criterios_fallidos: ['C3', 'C4'],
+      justificaciones: [],
+      version_catalogo: null,
     },
   ]);
 });

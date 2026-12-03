@@ -1,10 +1,15 @@
 // pantallas/resultado.js — pantalla de resultado: el código del evaluado
 // destacado con «Copiar» (punto 2.5), el veredicto, el criterio o los
-// criterios fallidos con su micro-guía, las cuatro marcas y la exportación a
-// CSV y JSON (RF-08, RF-11, CU-09).
+// criterios fallidos con su causa (punto 2.1) y su micro-guía, las cuatro
+// marcas y la exportación a CSV y JSON (RF-08, RF-11, CU-09).
 
 import { CRITERIOS } from '../motor.js';
-import { cargarMicroguias, microguiaEnLinea } from '../banco.js';
+import {
+  cargarMicroguias,
+  microguiaEnLinea,
+  cargarJustificaciones,
+  textoJustificacion,
+} from '../banco.js';
 import { generarCsv, generarJson, descargarArchivo } from '../exportar.js';
 import { diaLocal } from '../fechas.js';
 import { activarCopiar } from '../codigo.js';
@@ -69,27 +74,44 @@ export async function mostrarResultado(sesion) {
     (criterio) => `${criterio} = ${sesion.marcas[criterio]}`,
   ).join('  ·  ');
 
-  // Micro-guía de cada criterio fallido (CU-09). Si el archivo no carga,
-  // se muestran igual los criterios, solo sin la guía.
-  let microguias = null;
-  try {
-    microguias = await cargarMicroguias();
-  } catch (error) {
-    console.warn(error);
-  }
+  // Micro-guía (CU-09) y texto de la causa (punto 2.1) de cada criterio
+  // fallido. Si un archivo no carga, se muestran igual los criterios: sin la
+  // guía, o con el código de la causa en vez de su texto.
+  const [microguias, catalogo] = await Promise.all([
+    cargarMicroguias().catch(avisarEnConsola),
+    cargarJustificaciones().catch(avisarEnConsola),
+  ]);
 
-  const tarjetas = sesion.criteriosFallidos.map((criterio) => tarjetaFallido(criterio, microguias));
+  const tarjetas = sesion.criteriosFallidos.map((criterio) =>
+    tarjetaFallido(criterio, sesion.justificaciones?.[criterio], microguias, catalogo),
+  );
   document.querySelector('#lista-fallidos').replaceChildren(...tarjetas);
 }
 
-// Tarjeta de un criterio fallido: su nombre, la micro-guía en una línea y,
-// si la tiene (hoy C3), la versión ampliada que se abre con un toque.
-function tarjetaFallido(criterio, microguias) {
+function avisarEnConsola(error) {
+  console.warn(error);
+  return null;
+}
+
+// Tarjeta de un criterio fallido: su nombre, la causa si se eligió una, la
+// micro-guía en una línea y, si la tiene (hoy C3), la versión ampliada que se
+// abre con un toque.
+function tarjetaFallido(criterio, codigoCausa, microguias, catalogo) {
   const tarjeta = document.createElement('div');
   tarjeta.className = 'tarjeta fallido';
   const titulo = document.createElement('strong');
   titulo.textContent = `Falló: ${criterio} · ${NOMBRES_CRITERIOS[criterio]}`;
   tarjeta.append(titulo);
+
+  // La causa es opcional: un 0 sin causa muestra solo el título y la guía.
+  if (codigoCausa) {
+    const causa = document.createElement('p');
+    causa.className = 'causa-elegida';
+    const etiqueta = document.createElement('strong');
+    etiqueta.textContent = 'Causa:';
+    causa.append(etiqueta, ' ', textoJustificacion(catalogo, codigoCausa));
+    tarjeta.append(causa);
+  }
 
   const guia = microguias?.[criterio];
   if (guia) {

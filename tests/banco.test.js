@@ -1,5 +1,6 @@
 // Pruebas del banco de preguntas: validación al importar (RF-13), resumen
-// por contexto y tipo, elección del banco en uso y micro-guías (node --test).
+// por contexto y tipo, elección del banco en uso, micro-guías y catálogo de
+// justificaciones (node --test).
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,6 +12,9 @@ import {
   cargarPreguntas,
   cargarMicroguias,
   microguiaEnLinea,
+  cargarJustificaciones,
+  validarJustificaciones,
+  textoJustificacion,
   LARGO_MAXIMO_TEXTO,
 } from '../js/banco.js';
 import {
@@ -26,6 +30,9 @@ const BANCO_INCLUIDO = JSON.parse(
 );
 const MICROGUIAS = JSON.parse(
   readFileSync(new URL('../data/microguias.json', import.meta.url), 'utf8'),
+);
+const JUSTIFICACIONES = JSON.parse(
+  readFileSync(new URL('../data/justificaciones.json', import.meta.url), 'utf8'),
 );
 
 class AlmacenamientoFalso {
@@ -44,9 +51,14 @@ class AlmacenamientoFalso {
 }
 
 // Node no puede pedir los archivos de data/ por red: se sirven los reales.
+const ARCHIVOS_DATA = {
+  'data/banco.json': BANCO_INCLUIDO,
+  'data/microguias.json': MICROGUIAS,
+  'data/justificaciones.json': JUSTIFICACIONES,
+};
 globalThis.fetch = async (url) => ({
   ok: true,
-  json: async () => (String(url).endsWith('microguias.json') ? MICROGUIAS : BANCO_INCLUIDO),
+  json: async () => structuredClone(ARCHIVOS_DATA[String(url)]),
 });
 
 beforeEach(() => {
@@ -240,4 +252,66 @@ test('C3 distingue contenido y forma y tiene versión ampliada (punto 2.2 del cl
   assert.deepEqual(regimenes.map((p) => p.etiqueta), ['Contenido', 'Forma']);
   assert.match(regimenes[1].texto, /no se busca consenso/);
   assert.ok(C3.ampliada.length > 0);
+});
+
+// Catálogo de justificaciones (punto 2.1 del cliente)
+
+test('el catálogo de justificaciones incluido pasa la revisión y se carga', async () => {
+  const revision = validarJustificaciones(JUSTIFICACIONES);
+  assert.equal(revision.ok, true);
+  assert.deepEqual(revision.errores, []);
+
+  const catalogo = await cargarJustificaciones();
+  assert.equal(catalogo.version, JUSTIFICACIONES.version);
+});
+
+test('el catálogo trae las opciones del cliente con sus códigos estables', () => {
+  const cantidades = CRITERIOS.map((criterio) => {
+    const { incumplimiento, noEvaluable } = JUSTIFICACIONES.criterios[criterio];
+    return [criterio, incumplimiento.length, noEvaluable.length];
+  });
+  assert.deepEqual(cantidades, [
+    ['C1', 4, 3],
+    ['C2', 4, 3],
+    ['C3', 7, 5],
+    ['C4', 4, 3],
+  ]);
+  // Un código nunca cambia de significado: los ejemplos del cliente quedan fijos.
+  assert.equal(textoJustificacion(JUSTIFICACIONES, 'C3-I01'), 'Afirmó algo factualmente falso');
+  assert.equal(
+    textoJustificacion(JUSTIFICACIONES, 'C3-N05'),
+    'El evaluador carece de competencia disciplinar para juzgar C3',
+  );
+});
+
+test('validarJustificaciones explica cada error del catálogo', () => {
+  const catalogo = structuredClone(JUSTIFICACIONES);
+  catalogo.version = 'uno';
+  delete catalogo.criterios.C2.noEvaluable;
+  const c3 = catalogo.criterios.C3.incumplimiento;
+  c3[1].codigo = 'C3-I01'; // repetido
+  c3[2].codigo = 'C3-N09'; // letra de la otra familia
+  c3[3].codigo = 'C2-I04'; // de otro criterio
+  c3[4].texto = '  ';
+  c3[5].detalle = '';
+
+  const revision = validarJustificaciones(catalogo);
+
+  assert.equal(revision.ok, false);
+  assert.equal(revision.catalogo, null);
+  assert.deepEqual(revision.errores, [
+    '«version» debe ser un número entero mayor que 0.',
+    'C2: falta la lista «noEvaluable» o está vacía.',
+    'C3, incumplimiento, opción 2: el código C3-I01 está repetido.',
+    'C3, incumplimiento, opción 3: el código debe tener la forma C3-I01.',
+    'C3, incumplimiento, opción 4: el código debe tener la forma C3-I01.',
+    'C3, incumplimiento, opción 5: falta el «texto».',
+    'C3, incumplimiento, opción 6: «detalle» es opcional, pero si está debe tener texto.',
+  ]);
+  assert.equal(validarJustificaciones(null).ok, false);
+});
+
+test('textoJustificacion devuelve el código si el catálogo no lo tiene o no cargó', () => {
+  assert.equal(textoJustificacion(JUSTIFICACIONES, 'C3-I99'), 'C3-I99');
+  assert.equal(textoJustificacion(null, 'C3-I01'), 'C3-I01');
 });

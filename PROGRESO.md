@@ -1,6 +1,6 @@
 # Progreso del PEH Toolkit
 
-Última actualización: 25 de noviembre de 2026.
+Última actualización: 3 de diciembre de 2026.
 
 ## Hecho
 
@@ -76,6 +76,29 @@
   - Resguardo: también aparecen las sesiones abiertas que no están en curso. Hoy solo quedan así si se crean dos sesiones desde pestañas distintas, y antes quedaban inaccesibles. `listarRetomables` (nueva, en `js/almacen.js`) las reúne, y `retomarSesion` ahora acepta una abierta además de una pausada; una cerrada sigue sin poder retomarse (RN4).
   - 2 pruebas nuevas en `tests/almacen.test.js` (82 en total) y 2 ajustadas al nuevo comportamiento de `retomarSesion`. Se comprobó que detectan cuatro errores introducidos a propósito.
   - Verificado en el navegador a 360 px: después de recargar, la lista muestra las pausadas y la abierta «olvidada» con lo que les falta; un toque en «Retomar» abre la sesión con sus marcas; «Descartar» la quita. Sin desplazamiento horizontal ni errores en la consola.
+- Tarea 7 (punto 2.1, pasos 4 y 6): causa opcional al marcar 0.
+  - Al marcar 0, aparece dentro de la tarjeta del criterio la lista «Causa del 0 (opcional)» con las causas de «incumplimiento demostrado» del cliente. Un toque elige una y deja visible solo esa, para no empujar los demás criterios (en C3, la lista pasa de 525 a 103 px de alto). Tocarla otra vez la quita y marcar 1 la borra. No es obligatoria: un 0 sin causa se cierra igual.
+  - `data/justificaciones.json` (nuevo): el catálogo del cliente, con versión (1) y sus 33 opciones, cada una con un código estable (`C3-I01`). También trae la lista de «no evaluable», que usará la tarea 8. `js/banco.js` lo revisa al cargarlo (`validarJustificaciones`); si tiene errores, la app funciona igual, sin la lista. El service worker lo guarda para funcionar sin internet (versión v5).
+  - `js/almacen.js`: `guardarJustificacion` guarda, cambia o quita la causa. Exige la sesión abierta, el criterio en 0 y un código de incumplimiento del mismo criterio; con la sesión cerrada, no se puede cambiar (RN4). Las sesiones guardadas antes de este cambio también la aceptan.
+  - El resultado muestra la causa bajo el criterio fallido («Causa: Afirmó algo factualmente falso»). La exportación suma al final `justificaciones` (solo códigos, nunca texto) y `version_catalogo`.
+  - En pantalla se dice «causa» y no «justificación», para no confundirla con el tipo Lipman «Justificación» de la pregunta.
+  - 12 pruebas nuevas (94 en total) y 4 ajustadas a las columnas nuevas. Se comprobó que detectan trece errores introducidos a propósito.
+  - Verificado en el navegador a 360 px: elegir, quitar y cambiar la causa; marcar 1 la borra; al recargar se ve la elegida; un 0 sin causa no impide cerrar; la causa aparece en el resultado y en la exportación CSV y JSON (con la descarga simulada); una sesión en pausa de la versión anterior también acepta causas; y sin el archivo del catálogo la sesión sigue funcionando, sin la lista. Sin desplazamiento horizontal, con botones de 44 px o más y sin errores en la consola, salvo el 404 esperado de esa última prueba.
+- Tarea 8 (punto 2.1, pasos 1 a 3): «No evaluable».
+  - Al final de la micro-guía de cada criterio («?») hay un botón «No evaluable» que abre la lista de «evidencia insuficiente» del catálogo. Va ahí para no cambiar la tarjeta en reposo, y una línea de ayuda bajo el veredicto dice dónde encontrarlo. Abrir la lista no cambia nada, y «Cancelar» la cierra.
+  - Al elegir una causa, el criterio queda (o vuelve a quedar) sin evaluar y aparece el aviso del cliente: «Este criterio no queda registrado como incumplimiento…». El veredicto sigue pendiente («Falta: C3 (no evaluable)») y la sesión no se puede cerrar (RN3). Tocar la causa otra vez la quita.
+  - Si después de reinterrogar se marca 1 o 0, esa marca reemplaza la causa. Por eso una sesión cerrada nunca lleva causas de «no evaluable» y la exportación no cambia. Si el cliente quiere conservar ese antecedente (pregunta 3), habría que agregar un campo.
+  - «Sesiones sin cerrar» muestra la causa de cada criterio «no evaluable» («C3 no evaluable: El evaluador carece de competencia disciplinar para juzgar C3»), para saber al retomar si hay que reinterrogar o derivar.
+  - `js/almacen.js`: `guardarNoEvaluable` y `causaNoEvaluable` (nuevas). La causa va en el mismo campo `justificaciones`: la letra del código dice si es de un 0 (`I`) o de «no evaluable» (`N`), y `guardarMarca` borra la que ya no corresponde a la marca. El motor no cambió.
+  - Si el catálogo no carga, «No evaluable» no aparece y la lista de sesiones muestra el código en vez del texto. Marcar sigue funcionando.
+  - 7 pruebas nuevas en `tests/almacen.test.js` (101 en total). Se comprobó que detectan trece errores introducidos a propósito.
+  - Verificado en el navegador a 360 px:
+    - abrir la lista, cancelar (el foco vuelve al «?»), elegir la causa y quitarla, con el aviso;
+    - recargar, pausar y retomar sin perder la causa;
+    - «No evaluable» sobre un 0 con su causa, y marcar 1 o 0 después;
+    - el recorrido completo: «no evaluable», volver a preguntar, 0 con su causa de incumplimiento, cerrar, resultado y exportación;
+    - sin el archivo del catálogo.
+  - En reposo, la tarjeta de cada criterio no cambia, porque lo nuevo está oculto. Lo único nuevo a la vista es la línea de ayuda. No hay desplazamiento horizontal ni errores en la consola, salvo el 404 esperado de la prueba sin catálogo.
 
 ## Pendiente
 
@@ -89,6 +112,6 @@
 
 ## Siguiente paso
 
-Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0). En la versión 2.2 de la ERS, quitar la fecha de vigencia de la Ley 21.719 (§2.4), como pide el cliente en 2.7. En esa respuesta, pedirle que valide la versión ampliada de C3 y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. Las tareas 1 a 6 (las previstas para antes del 29-11) están hechas, pero en ramas encadenadas que no se han fusionado: fusionar el PR #1 y subir las ramas de las tareas 2 a 6, cada una con su PR sobre la rama anterior, para que entren en la 1.0. Después, la tarea 7 (justificación opcional al marcar 0), prevista para el Hito 3 o la entrega final. Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
+Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0). En la versión 2.2 de la ERS, quitar la fecha de vigencia de la Ley 21.719 (§2.4), como pide el cliente en 2.7. En esa respuesta, pedirle que valide la versión ampliada de C3 y los códigos del catálogo de justificaciones (antes de que haya registros reales, porque después no se pueden cambiar), y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. También, si una causa de «no evaluable» se descarta al marcar 1 o 0, como hace hoy la app, o si debe quedar en el registro (pregunta 3). Las tareas 1 a 6 están en dos PR encadenados que falta fusionar: primero el #1 (tarea 1) y después el #2 (tareas 2 a 6). La tarea 7 está en la rama `tarea-7-justificaciones`, encima de la tarea 6, y la 8 en `tarea-8-no-evaluable`, encima de la 7; ninguna de las dos se ha subido. Después viene la tarea 9 (marco de la pregunta), para la entrega final. Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
 
 Nota técnica: después de un cambio, el navegador puede seguir usando módulos JS viejos de su caché (sobre todo cuando el service worker se está actualizando, o con el servidor local de Python, que no indica cómo cachear), e incluso mostrar un error tipo «does not provide an export named …». Se resuelve recargando con Ctrl+Shift+R.

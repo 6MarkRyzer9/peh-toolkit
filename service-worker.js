@@ -3,7 +3,7 @@
 // Así, con internet la app siempre está al día, y sin internet sigue
 // funcionando completa con la última versión descargada.
 
-const VERSION = 'peh-toolkit-v4';
+const VERSION = 'peh-toolkit-v5';
 
 // Todo lo que la app necesita para funcionar sin conexión.
 // Rutas relativas para que sirvan igual en local y en GitHub Pages.
@@ -28,6 +28,7 @@ const ARCHIVOS = [
   './js/pantallas/banco-preguntas.js',
   './data/banco.json',
   './data/microguias.json',
+  './data/justificaciones.json',
   './manifest.webmanifest',
   './iconos/icono.svg',
 ];

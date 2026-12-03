@@ -5,6 +5,8 @@
 // Las funciones que generan el contenido son puras, para probarlas con Node;
 // solo descargarArchivo toca el navegador.
 
+import { CRITERIOS } from './motor.js';
+
 export const COLUMNAS_CSV = [
   'id_sesion',
   'codigo_evaluado',
@@ -17,6 +19,9 @@ export const COLUMNAS_CSV = [
   'c4',
   'peh',
   'criterios_fallidos',
+  // Columnas nuevas: siempre al final, para no mover las anteriores (punto 2.6 b).
+  'justificaciones',
+  'version_catalogo',
 ];
 
 // Convierte una sesión del almacén a los campos de exportación (tabla 1 de
@@ -34,6 +39,11 @@ function aRegistro(sesion) {
     c4: sesion.marcas.C4,
     peh: sesion.peh,
     criterios_fallidos: sesion.criteriosFallidos,
+    // Causas de los 0 (punto 2.1), en orden de criterio. Solo viajan los
+    // códigos del catálogo, nunca texto libre (RNF-11). Las sesiones sin
+    // causas, o guardadas antes de esta función, salen vacías.
+    justificaciones: CRITERIOS.map((c) => sesion.justificaciones?.[c]).filter(Boolean),
+    version_catalogo: sesion.versionCatalogo ?? null,
   };
 }
 
@@ -48,6 +58,7 @@ export function generarCsv(sesiones) {
   const filas = sesiones.map((sesion) => {
     const registro = aRegistro(sesion);
     registro.criterios_fallidos = registro.criterios_fallidos.join(',');
+    registro.justificaciones = registro.justificaciones.join(',');
     return COLUMNAS_CSV.map((columna) => escaparCsv(registro[columna])).join(';');
   });
   // '﻿' es el BOM: le indica a Excel que el archivo viene en UTF-8.
