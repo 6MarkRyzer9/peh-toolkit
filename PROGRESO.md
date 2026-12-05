@@ -1,6 +1,6 @@
 # Progreso del PEH Toolkit
 
-Última actualización: 3 de diciembre de 2026.
+Última actualización: 5 de diciembre de 2026.
 
 ## Hecho
 
@@ -99,19 +99,34 @@
     - el recorrido completo: «no evaluable», volver a preguntar, 0 con su causa de incumplimiento, cerrar, resultado y exportación;
     - sin el archivo del catálogo.
   - En reposo, la tarjeta de cada criterio no cambia, porque lo nuevo está oculto. Lo único nuevo a la vista es la línea de ayuda. No hay desplazamiento horizontal ni errores en la consola, salvo el 404 esperado de la prueba sin catálogo.
+- Tarea 9 (punto 2.3): marco de la pregunta.
+  - Cada pregunta del banco puede traer un `marco`: el autor, la disciplina, el currículo, la postura o el código al que se acota, escrito como se dice en voz alta («para Hegel»). Es opcional, pero sin él no se puede resolver C3.
+  - En la sesión, el marco va destacado bajo la pregunta, con la etiqueta «Marco · dilo en voz alta». Si la pregunta no tiene marco, la tarjeta se ve como antes.
+  - «Editar» trae el marco de la pregunta, para cambiarlo por el concreto, y «Agregar» empieza con el campo vacío. Bajo el campo va la ayuda con el ejemplo del PEH («¿Qué es la justicia?» no permite juzgar C3; «¿Qué es la justicia, para Hegel?» sí). Si el campo queda vacío, aparece el aviso «Sin marco no se puede resolver C3. Puedes usar la pregunta igual.», que no bloquea «Usar».
+  - El importador ya no descarta el marco (antes lo borraba sin avisar). Un banco sin marco se importa igual, y el mensaje dice en una línea qué preguntas activas no lo tienen («Preguntas activas sin «marco» (2 de 3): …»); si ninguna lo tiene, lo dice sin listarlas todas. Un marco que no es texto o que pasa de 200 caracteres es un error, como en los demás campos.
+  - `js/banco.js`: `marcoDe` (nueva) da el marco recortado o null, y `validarBanco` lo revisa y lo conserva. No se agregaron archivos, así que el service worker sigue en la versión v5.
+  - `data/banco.json`: las 12 preguntas de ejemplo traen su marco. Como son genéricas, el marco dice qué nombrar («según el autor o la teoría en que se apoya tu trabajo»). Los escribimos nosotros: el banco definitivo debe traer los suyos, validados por Fabrizzio.
+  - 6 pruebas nuevas en `tests/banco.test.js` (107 en total) y 2 ajustadas. Se comprobó que detectan trece errores introducidos a propósito.
+  - Verificado en el navegador a 360 px:
+    - el marco en la tarjeta, y «Otra» pasa al marco de la pregunta siguiente;
+    - «Editar» con el marco ya escrito, borrarlo (aparece el aviso) y usar la pregunta sin marco;
+    - «Agregar» con «para Hegel» (el aviso se va al escribir) y «Cancelar», que no cambia nada;
+    - un dígito escrito en el marco no marca un criterio;
+    - importar un banco con dos preguntas activas sin marco: el aviso las nombra, y en la sesión la pregunta sin marco se ve como antes.
+  - Sin desplazamiento horizontal ni errores en la consola.
 
 ## Pendiente
 
-- Tareas de la retroalimentación del cliente, una a la vez y en el orden de `docs/tareas-retroalimentacion-cliente.md`.
+- Tareas 10 y 11 de la retroalimentación del cliente (backlog sugerido en `docs/tareas-retroalimentacion-cliente.md`): solo si el cliente las aprueba, y la 10 necesita aprobar antes la RN8.
 - Probar la respuesta táctil en celulares reales (Chrome en Android y Safari en iPhone): fluidez, vibración y sensación del rebote. En el navegador integrado se probó con un reloj simulado, porque con el panel oculto no corren las animaciones.
 - Probar «Copiar» del código en un celular real y en Chrome: el navegador integrado bloquea el portapapeles, así que solo se probó con uno simulado.
 - Si al equipo le gusta, llevar `superficieTactil` a otros botones (por ejemplo, 1 y 0 de la sesión); hoy está solo en la pantalla «Nueva sesión», como se pidió (ahí también la tiene «Otro código»).
-- Banco definitivo de 36 preguntas (Katalina y Renzo; valida Fabrizzio). Se puede probar desde la app con «Importar banco» antes de reemplazar `data/banco.json`.
+- Banco definitivo de 36 preguntas, cada una con su marco (Katalina y Renzo; valida Fabrizzio). Se puede probar desde la app con «Importar banco» antes de reemplazar `data/banco.json`: el mensaje dice qué preguntas no tienen marco.
 - Ícono PNG `apple-touch-icon` para que el iPhone muestre el ícono al agregar la app a la pantalla de inicio (Safari no usa el SVG).
 - README final y congelar la 1.0 el 29 de noviembre.
 
 ## Siguiente paso
 
-Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0). En la versión 2.2 de la ERS, quitar la fecha de vigencia de la Ley 21.719 (§2.4), como pide el cliente en 2.7. En esa respuesta, pedirle que valide la versión ampliada de C3 y los códigos del catálogo de justificaciones (antes de que haya registros reales, porque después no se pueden cambiar), y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. También, si una causa de «no evaluable» se descarta al marcar 1 o 0, como hace hoy la app, o si debe quedar en el registro (pregunta 3). Las tareas 1 a 6 están en dos PR encadenados que falta fusionar: primero el #1 (tarea 1) y después el #2 (tareas 2 a 6). La tarea 7 está en la rama `tarea-7-justificaciones`, encima de la tarea 6, y la 8 en `tarea-8-no-evaluable`, encima de la 7; ninguna de las dos se ha subido. Después viene la tarea 9 (marco de la pregunta), para la entrega final. Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
+Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0). En la versión 2.2 de la ERS, quitar la fecha de vigencia de la Ley 21.719 (§2.4), como pide el cliente en 2.7. En esa respuesta, pedirle que valide la versión ampliada de C3 y los códigos del catálogo de justificaciones (antes de que haya registros reales, porque después no se pueden cambiar), y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. También, si una causa de «no evaluable» se descarta al marcar 1 o 0, como hace hoy la app, o si debe quedar en el registro (pregunta 3), y si el marco, escrito como se dice en voz alta, es lo que esperaba (pregunta 7). Las tareas 1 a 8 están en tres PR encadenados que falta fusionar, en este orden: el #1 (tarea 1), el #2 (tareas 2 a 6) y el #3 (tareas 7 y 8). La tarea 9 va en la rama `tarea-9-marco`, encima de la 8. Con ella están hechas todas las tareas con código de la retroalimentación; la 10 y la 11 quedan como backlog hasta que el cliente responda. Avisar a Katalina y Renzo que cada pregunta del banco de 36 debe traer su `marco`, escrito como se dice en voz alta (formato en el README). Cuando el banco esté listo, importarlo desde la app para revisarlo (el mensaje dice qué preguntas no tienen marco) y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
 
 Nota técnica: después de un cambio, el navegador puede seguir usando módulos JS viejos de su caché (sobre todo cuando el service worker se está actualizando, o con el servidor local de Python, que no indica cómo cachear), e incluso mostrar un error tipo «does not provide an export named …». Se resuelve recargando con Ctrl+Shift+R.

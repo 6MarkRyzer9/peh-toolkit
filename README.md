@@ -25,7 +25,7 @@ Las preguntas no ponderan en el veredicto, pero condicionan la validez del juici
 
 - Funciona en el navegador, sin internet y sin servidores: los datos viven solo en el dispositivo del evaluador. Se puede instalar como app (PWA).
 - El evaluado se identifica únicamente con un código alfanumérico (sin nombre, RUT ni contacto). La app lo genera al elegir el contexto, sin repetir los guardados en el dispositivo, y lo muestra con «Copiar» para anotarlo en la pauta.
-- Preguntas sugeridas por contexto y tipo Lipman, que se pueden editar o agregar durante la sesión sin tocar el banco.
+- Preguntas sugeridas por contexto y tipo Lipman, que se pueden editar o agregar durante la sesión sin tocar el banco. Cada pregunta muestra destacado su marco (el autor, la disciplina, el currículo, la postura o el código al que se acota), para decirlo en voz alta. Si una pregunta no tiene marco, la app avisa sin bloquear al editarla, agregarla o importarla.
 - Micro-guía de cada criterio, pausar y retomar sesiones (la pantalla de inicio lista las que siguen sin cerrar y qué criterios les faltan), y cierre con confirmación.
 - Al marcar 0, la causa se puede elegir con un toque de un catálogo del cliente («Afirmó algo factualmente falso», por ejemplo). Es opcional y no bloquea el cierre; el resultado la muestra y la exportación lleva su código.
 - Si un criterio no se pudo evaluar (no se alcanzó a preguntar, la pregunta no lo permitía o quien evalúa no tiene la competencia para juzgar C3), «No evaluable» lo deja sin evaluar con su causa, en vez de registrar un 0 que no se demostró. La sesión queda pendiente hasta reinterrogar o derivar ese criterio, y la pantalla de inicio muestra la causa al retomarla.
@@ -105,6 +105,7 @@ El banco incluido está en `data/banco.json`. Para probar otro banco sin tocar e
       "contexto": "catedra",
       "tipo": "contrafactual",
       "texto": "¿Qué cambiaría en tu solución si el supuesto principal fuera falso?",
+      "marco": "según el modelo o la teoría que usaste",
       "activa": true
     }
   ]
@@ -113,6 +114,7 @@ El banco incluido está en `data/banco.json`. Para probar otro banco sin tocar e
 
 - `contexto`: `aula`, `catedra` o `rrhh`.
 - `tipo`: `proceso`, `contrafactual`, `justificacion` o `clarificacion`.
+- `marco` (punto 2.3 del cliente): el autor, la disciplina, el currículo, la postura o el código al que se acota la pregunta, escrito como se dice en voz alta, por ejemplo «para Hegel». La sesión lo muestra destacado bajo la pregunta. Si la pregunta es genérica, el marco dice qué nombrar («según el autor o la teoría que citas»), y con «Editar» se cambia por el concreto. Es opcional y tiene hasta 200 caracteres, pero sin él no se puede resolver C3: un banco sin marco se importa igual y la app avisa qué preguntas activas no lo tienen.
 - `id` único; `activa` en `false` oculta la pregunta sin borrarla.
 
 La app revisa el archivo antes de aceptarlo y explica qué corregir. El banco importado queda solo en ese dispositivo. **Descargar banco en uso** entrega una plantilla con el formato correcto.
