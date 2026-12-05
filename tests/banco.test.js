@@ -1,12 +1,13 @@
-// Pruebas del banco de preguntas: validación al importar (RF-13), resumen
-// por contexto y tipo, elección del banco en uso, micro-guías y catálogo de
-// justificaciones (node --test).
+// Pruebas del banco de preguntas: validación al importar (RF-13), marco de
+// cada pregunta (punto 2.3), resumen por contexto y tipo, elección del banco
+// en uso, micro-guías y catálogo de justificaciones (node --test).
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   validarBanco,
+  marcoDe,
   resumirBanco,
   obtenerBancoEnUso,
   cargarPreguntas,
@@ -16,6 +17,7 @@ import {
   validarJustificaciones,
   textoJustificacion,
   LARGO_MAXIMO_TEXTO,
+  LARGO_MAXIMO_MARCO,
 } from '../js/banco.js';
 import {
   usarAlmacenamiento,
@@ -71,16 +73,19 @@ function pregunta(cambios = {}) {
     contexto: 'aula',
     tipo: 'proceso',
     texto: '¿Cómo lo hiciste?',
+    marco: 'según lo visto en clase',
     activa: true,
     ...cambios,
   };
 }
 
-test('el banco incluido en la app pasa la validación', () => {
+test('el banco incluido en la app pasa la validación, sin avisos', () => {
   const revision = validarBanco(BANCO_INCLUIDO);
   assert.equal(revision.ok, true);
   assert.deepEqual(revision.errores, []);
   assert.equal(revision.preguntas.length, BANCO_INCLUIDO.preguntas.length);
+  // Sin avisos: hay preguntas en los tres contextos y todas traen su marco.
+  assert.deepEqual(revision.avisos, []);
 });
 
 test('rechaza un archivo sin la lista «preguntas» o con la lista vacía', () => {
@@ -116,15 +121,22 @@ test('informa cada problema indicando el número de la pregunta', () => {
   assert.match(revision.errores[6], /^Pregunta 8: el texto supera/);
 });
 
-test('normaliza las preguntas: recorta el texto, activa por defecto y sin campos extra', () => {
-  const sinActiva = pregunta({ texto: '  ¿Por qué?  ', extra: 'se descarta' });
+test('normaliza las preguntas: recorta texto y marco, activa por defecto y sin campos extra', () => {
+  const sinActiva = pregunta({ texto: '  ¿Por qué?  ', marco: '  para Hegel ', extra: 'se descarta' });
   delete sinActiva.activa;
 
   const revision = validarBanco({ preguntas: [sinActiva] });
 
   assert.equal(revision.ok, true);
   assert.deepEqual(revision.preguntas, [
-    { id: 'p1', contexto: 'aula', tipo: 'proceso', texto: '¿Por qué?', activa: true },
+    {
+      id: 'p1',
+      contexto: 'aula',
+      tipo: 'proceso',
+      texto: '¿Por qué?',
+      marco: 'para Hegel',
+      activa: true,
+    },
   ]);
 });
 
@@ -140,6 +152,94 @@ test('avisa (sin rechazar) los contextos que quedan sin preguntas activas', () =
   assert.equal(revision.avisos.length, 2);
   assert.match(revision.avisos[0], /«catedra»/);
   assert.match(revision.avisos[1], /«rrhh»/);
+});
+
+// Marco de la pregunta (punto 2.3)
+
+test('marcoDe devuelve el marco recortado, o null si falta o está en blanco', () => {
+  assert.equal(marcoDe({ marco: '  para Hegel  ' }), 'para Hegel');
+  assert.equal(marcoDe({ marco: '   ' }), null);
+  assert.equal(marcoDe({ marco: null }), null);
+  assert.equal(marcoDe({ marco: 7 }), null);
+  assert.equal(marcoDe({}), null);
+  assert.equal(marcoDe(null), null);
+});
+
+test('una pregunta sin marco se importa igual, sin el campo «marco»', () => {
+  const sinCampo = pregunta();
+  delete sinCampo.marco;
+
+  const revision = validarBanco({
+    preguntas: [sinCampo, pregunta({ id: 'p2', marco: null }), pregunta({ id: 'p3', marco: '  ' })],
+  });
+
+  assert.equal(revision.ok, true);
+  assert.deepEqual(revision.errores, []);
+  assert.deepEqual(
+    revision.preguntas.map((p) => Object.hasOwn(p, 'marco')),
+    [false, false, false],
+  );
+});
+
+test('avisa (sin rechazar) qué preguntas activas no tienen marco', () => {
+  const revision = validarBanco({
+    preguntas: [
+      pregunta({ id: 'con-marco', contexto: 'aula' }),
+      pregunta({ id: 'sin-marco', contexto: 'catedra', marco: undefined }),
+      pregunta({ id: 'en-blanco', contexto: 'rrhh', marco: ' ' }),
+      // Una inactiva no aparece en las sesiones: no se avisa.
+      pregunta({ id: 'inactiva', contexto: 'rrhh', marco: undefined, activa: false }),
+    ],
+  });
+
+  assert.equal(revision.ok, true);
+  assert.deepEqual(revision.avisos, [
+    'Preguntas activas sin «marco» (2 de 3): sin-marco, en-blanco. ' +
+      'Sin marco no se puede resolver C3: dilo en voz alta al preguntar.',
+  ]);
+});
+
+test('si ninguna pregunta activa tiene marco, lo dice sin listarlas todas', () => {
+  const revision = validarBanco({
+    preguntas: ['aula', 'catedra', 'rrhh'].map((contexto) =>
+      pregunta({ id: contexto, contexto, marco: null }),
+    ),
+  });
+
+  assert.equal(revision.ok, true);
+  assert.deepEqual(revision.avisos, [
+    'Ninguna pregunta activa tiene «marco». ' +
+      'Sin marco no se puede resolver C3: dilo en voz alta al preguntar.',
+  ]);
+});
+
+test('rechaza un marco que no es texto o que supera el largo máximo', () => {
+  const revision = validarBanco({
+    preguntas: [
+      pregunta({ id: 'a', marco: 7 }),
+      pregunta({ id: 'b', marco: ['Hegel'] }),
+      pregunta({ id: 'c', marco: 'x'.repeat(LARGO_MAXIMO_MARCO + 1) }),
+      // Justo en el límite una vez recortado: se acepta.
+      pregunta({ id: 'd', marco: `  ${'x'.repeat(LARGO_MAXIMO_MARCO)}  ` }),
+    ],
+  });
+
+  assert.equal(revision.ok, false);
+  assert.deepEqual(revision.errores, [
+    'Pregunta 1: «marco» debe ser un texto.',
+    'Pregunta 2: «marco» debe ser un texto.',
+    `Pregunta 3: el marco supera los ${LARGO_MAXIMO_MARCO} caracteres.`,
+  ]);
+});
+
+test('el marco de un banco importado llega a las preguntas de la sesión', async () => {
+  const revision = validarBanco({
+    preguntas: [pregunta({ id: 'hegel', contexto: 'catedra', marco: 'para Hegel' })],
+  });
+  guardarBancoImportado({ preguntas: revision.preguntas, nombreArchivo: 'banco.json' });
+
+  const [primera] = await cargarPreguntas('catedra');
+  assert.equal(primera.marco, 'para Hegel');
 });
 
 test('resumirBanco cuenta solo las preguntas activas, por contexto y tipo', () => {

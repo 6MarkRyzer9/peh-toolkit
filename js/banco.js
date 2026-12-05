@@ -4,6 +4,9 @@
 // No toca la pantalla: así se puede probar con node --test.
 // El banco se amplía editando el JSON, sin tocar código (RNF-09), o
 // importando un archivo con el mismo formato desde la app (RF-13).
+// Cada pregunta puede traer su marco (punto 2.3): el autor, la disciplina, el
+// currículo, la postura o el código al que se acota. Es opcional, pero sin él
+// no se puede resolver C3, así que al importar se avisa cuáles no lo tienen.
 
 import { CRITERIOS } from './motor.js';
 import { CONTEXTOS, leerBancoImportado } from './almacen.js';
@@ -16,6 +19,7 @@ export const TIPOS_LIPMAN = {
 };
 
 export const LARGO_MAXIMO_TEXTO = 500;
+export const LARGO_MAXIMO_MARCO = 200;
 
 let bancoIncluido = null;
 let microguias = null;
@@ -59,11 +63,20 @@ export async function cargarPreguntas(contexto) {
   return preguntas.filter((p) => p.activa && p.contexto === contexto);
 }
 
+// Marco de una pregunta (punto 2.3), recortado, o null si no tiene: falta,
+// es null o está en blanco.
+export function marcoDe(pregunta) {
+  const marco = pregunta?.marco;
+  return typeof marco === 'string' && marco.trim() !== '' ? marco.trim() : null;
+}
+
 // Revisa un banco antes de importarlo (RF-13). Acepta el mismo formato que
-// data/banco.json: { "preguntas": [ { id, contexto, tipo, texto, activa } ] }.
+// data/banco.json: { "preguntas": [ { id, contexto, tipo, texto, marco, activa } ] }.
 // Función pura: devuelve los errores encontrados, numerados por pregunta, o
-// las preguntas listas para usar (texto recortado; «activa» vale true si
-// falta) junto con avisos que no impiden importar.
+// las preguntas listas para usar (texto y marco recortados; «activa» vale
+// true si falta; «marco» no aparece si la pregunta no tiene) junto con avisos
+// que no impiden importar: contextos sin preguntas activas y preguntas
+// activas sin marco.
 export function validarBanco(datos) {
   const lista = datos?.preguntas;
   if (!Array.isArray(lista)) {
@@ -86,6 +99,7 @@ export function validarBanco(datos) {
     const { contexto, tipo, activa } = pregunta;
     const id = typeof pregunta.id === 'string' ? pregunta.id.trim() : '';
     const texto = typeof pregunta.texto === 'string' ? pregunta.texto.trim() : '';
+    const marco = marcoDe(pregunta);
 
     if (!id) {
       errores.push(`${n}: falta el «id».`);
@@ -107,10 +121,16 @@ export function validarBanco(datos) {
     } else if (texto.length > LARGO_MAXIMO_TEXTO) {
       errores.push(`${n}: el texto supera los ${LARGO_MAXIMO_TEXTO} caracteres.`);
     }
+    // Sin marco (o con null) se acepta: se avisa más abajo.
+    if (typeof (pregunta.marco ?? '') !== 'string') {
+      errores.push(`${n}: «marco» debe ser un texto.`);
+    } else if (marco !== null && marco.length > LARGO_MAXIMO_MARCO) {
+      errores.push(`${n}: el marco supera los ${LARGO_MAXIMO_MARCO} caracteres.`);
+    }
     if (activa !== undefined && typeof activa !== 'boolean') {
       errores.push(`${n}: «activa» debe ser true o false.`);
     }
-    return { id, contexto, tipo, texto, activa: activa ?? true };
+    return { id, contexto, tipo, texto, ...(marco ? { marco } : {}), activa: activa ?? true };
   });
 
   if (errores.length > 0) {
@@ -123,11 +143,29 @@ export function validarBanco(datos) {
     (contexto) =>
       `No hay preguntas activas para «${contexto}»: ahí la sesión empezará sin pregunta sugerida.`,
   );
+  const activas = preguntas.filter((p) => p.activa);
+  const sinMarco = activas.filter((p) => !p.marco).map((p) => p.id);
+  if (sinMarco.length > 0) {
+    avisos.push(avisoSinMarco(sinMarco, activas.length));
+  }
   return { ok: true, errores: [], avisos, preguntas };
 }
 
 function rechazo(errores) {
   return { ok: false, errores, avisos: [], preguntas: [] };
+}
+
+// Una sola línea con las preguntas activas sin marco, para no llenar el
+// mensaje con una por pregunta. Si ninguna lo tiene, no hace falta listarlas.
+function avisoSinMarco(ids, totalActivas) {
+  const consecuencia = 'Sin marco no se puede resolver C3: dilo en voz alta al preguntar.';
+  if (ids.length === totalActivas) {
+    return `Ninguna pregunta activa tiene «marco». ${consecuencia}`;
+  }
+  return (
+    `Preguntas activas sin «marco» (${ids.length} de ${totalActivas}): ` +
+    `${ids.join(', ')}. ${consecuencia}`
+  );
 }
 
 // Cuenta las preguntas activas por contexto y tipo Lipman, para mostrar

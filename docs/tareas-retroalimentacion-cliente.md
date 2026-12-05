@@ -26,7 +26,7 @@ El cliente declaró que aprobaría el MVP tal como está: **nada de esto condici
 | 6 | Sesiones retomables con lo que les falta | 2.1, paso 7 | 0,25–0,5 h | Antes del 29-11 | Hecha (29-11) |
 | 7 | Justificación opcional al marcar 0 | 2.1, pasos 4 y 6 | 1,5–2 h | Hito 3 o entrega final | Hecha (29-11) |
 | 8 | «No evaluable» | 2.1, pasos 1 a 3 | 1–1,5 h | Hito 3 o entrega final | Hecha (03-12) |
-| 9 | Marco de la pregunta | 2.3 | 1–1,5 h | Entrega final (10-12) | Pendiente |
+| 9 | Marco de la pregunta | 2.3 | 1–1,5 h | Entrega final (10-12) | Hecha (05-12) |
 | 10 | Etiqueta contextual (nueva RN8) | 2.5 | 1,5–2 h | Backlog del cliente | Pendiente |
 | 11 | «Otro (escribir)» en las justificaciones | 2.1, paso 5 | 1 h | Backlog del cliente | Pendiente |
 
@@ -178,6 +178,14 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
 
 **Listo cuando:** importar un banco sin `marco` sigue funcionando, pero avisa qué preguntas no lo tienen.
 
+**Cómo quedó (05-12):**
+- El marco se escribe como se dice en voz alta («para Hegel»), para agregarlo a la pregunta al hacerla. En las preguntas genéricas del banco, dice qué nombrar («según el autor o la teoría que citas»), y «Editar» permite cambiarlo por el concreto.
+- En la sesión va bajo el texto de la pregunta, con la etiqueta «Marco · dilo en voz alta» y en negrita. Si la pregunta no tiene marco, la tarjeta se ve igual que antes.
+- El campo «Marco» de «Editar» y «Agregar» tiene debajo la ayuda con el ejemplo de Hegel. Si queda vacío, aparece el aviso «Sin marco no se puede resolver C3. Puedes usar la pregunta igual.».
+- Al importar, el aviso es una sola línea con los `id` de las preguntas activas sin marco; si ninguna lo tiene, lo dice sin listarlas todas. Las inactivas no se cuentan, porque no aparecen en las sesiones.
+- El marco es opcional y tiene hasta 200 caracteres. `null` o un texto en blanco cuentan como «sin marco»; un número o una lista son un error.
+- Las 12 preguntas de ejemplo traen marcos escritos por el equipo. El banco definitivo debe traer los suyos (ver pregunta 7).
+
 ## Tarea 10 · Etiqueta contextual (2.5, nueva RN8). Backlog sugerido
 
 - **Qué pide el cliente:**
@@ -218,3 +226,4 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
 4. **Versión ampliada de la micro-guía de C3:** ya hay un borrador en la app (tarea 1), armado solo con el texto de su documento: los dos regímenes con sus ejemplos de 0, el riesgo de buscar consenso donde no lo hay y la necesidad de un marco. Falta que el cliente lo valide o lo corrija en `data/microguias.json`.
 5. **Plazos:** ¿qué entra en la 1.0 (29-11) y qué en la entrega final (10-12)?
 6. **Códigos del catálogo de justificaciones:** los textos son los suyos (punto 2.1). Los códigos los numeramos en el orden de su documento (`C1-I01`…), y sus paréntesis quedaron como aclaración bajo el texto («Régimen de forma», «Por ejemplo, …»). Conviene que los valide antes de que haya registros reales: después, un código ya no se puede cambiar.
+7. **Forma del marco (punto 2.3):** lo implementamos como un texto que quien evalúa dice en voz alta junto a la pregunta («para Hegel»). En las preguntas genéricas del banco, el marco dice qué nombrar («según el autor o la teoría que citas»). ¿Es lo que esperaba con la «x» y la «y» de su documento? Los marcos de las 12 preguntas de ejemplo los escribimos nosotros: el banco definitivo debe traer los suyos.
