@@ -85,6 +85,19 @@ python -m http.server 8000
 
 Si después de un cambio el navegador muestra una versión vieja, recarga con Ctrl+Shift+R.
 
+### Instalarla en el celular
+
+Abre la versión publicada una vez con internet; desde ahí funciona sin conexión.
+
+- **Android (Chrome):** menú ⋮ → «Instalar app» o «Agregar a la pantalla principal».
+- **iPhone (Safari):** botón Compartir → «Agregar a inicio». El ícono es `iconos/apple-touch-icon.png`, porque Safari no usa el SVG del manifiesto.
+
+Las sesiones viven solo en ese navegador: si se borran sus datos (o se desinstala la app), se borran también. Antes de hacerlo, cierra las sesiones pendientes y exporta el historial (solo lleva las cerradas).
+
+## Qué no hace
+
+Queda fuera de alcance, por decisión del proyecto: detectar IA o plagio, cuentas y login, integración con plataformas de aprendizaje (LMS), audio, video, biometría y el Índice de Dependencia. Tampoco sincroniza entre dispositivos: para juntar resultados se usan las exportaciones.
+
 ## Pruebas
 
 ```bash
