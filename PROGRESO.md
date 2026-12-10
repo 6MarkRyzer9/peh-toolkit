@@ -1,6 +1,6 @@
 # Progreso del PEH Toolkit
 
-Última actualización: 5 de diciembre de 2026.
+Última actualización: 10 de diciembre de 2026.
 
 ## Hecho
 
@@ -114,6 +114,12 @@
     - un dígito escrito en el marco no marca un criterio;
     - importar un banco con dos preguntas activas sin marco: el aviso las nombra, y en la sesión la pregunta sin marco se ve como antes.
   - Sin desplazamiento horizontal ni errores en la consola.
+- Ícono para iPhone y README final (10-12, rama `icono-iphone`, encima de la tarea 9):
+  - `iconos/apple-touch-icon.png` (180 × 180): Safari no usa el SVG del manifiesto, así que sin este PNG el iPhone no tenía un ícono propio para la app al agregarla a inicio. Es el mismo ícono, en cuadrado y sin transparencia, porque iOS redondea las esquinas solo y pinta de negro lo transparente. El texto quedó un poco más chico para que el redondeo no corte «C1» ni «C4». Se dibujó desde el SVG con Edge sin ventana (`--headless --screenshot`), sin agregar dependencias.
+  - `index.html` enlaza el PNG (`apple-touch-icon`) y el SVG como ícono de la pestaña: así desaparece el error 404 de `favicon.ico` en la consola.
+  - El service worker guarda el PNG para funcionar sin internet y pasa a la versión v6.
+  - README: cómo instalar la app en Android y en iPhone, el aviso de que borrar los datos del navegador borra las sesiones (cerrar y exportar antes) y una sección «Qué no hace» con lo que queda fuera de alcance.
+  - Verificado en el navegador: el PNG carga en 180 × 180, queda en la caché v6 y la consola no muestra errores. Falta verlo en un iPhone real.
 
 ## Pendiente
 
@@ -122,11 +128,11 @@
 - Probar «Copiar» del código en un celular real y en Chrome: el navegador integrado bloquea el portapapeles, así que solo se probó con uno simulado.
 - Si al equipo le gusta, llevar `superficieTactil` a otros botones (por ejemplo, 1 y 0 de la sesión); hoy está solo en la pantalla «Nueva sesión», como se pidió (ahí también la tiene «Otro código»).
 - Banco definitivo de 36 preguntas, cada una con su marco (Katalina y Renzo; valida Fabrizzio). Se puede probar desde la app con «Importar banco» antes de reemplazar `data/banco.json`: el mensaje dice qué preguntas no tienen marco.
-- Ícono PNG `apple-touch-icon` para que el iPhone muestre el ícono al agregar la app a la pantalla de inicio (Safari no usa el SVG).
-- README final y congelar la 1.0 el 29 de noviembre.
+- Probar en un iPhone real que «Agregar a inicio» muestra el ícono nuevo.
+- Fusionar los PR #1 a #4 y la rama `icono-iphone` en `main`: GitHub Pages publica desde `main`, así que la versión publicada todavía no tiene las tareas 1 a 9.
 
 ## Siguiente paso
 
-Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0). En la versión 2.2 de la ERS, quitar la fecha de vigencia de la Ley 21.719 (§2.4), como pide el cliente en 2.7. En esa respuesta, pedirle que valide la versión ampliada de C3 y los códigos del catálogo de justificaciones (antes de que haya registros reales, porque después no se pueden cambiar), y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. También, si una causa de «no evaluable» se descarta al marcar 1 o 0, como hace hoy la app, o si debe quedar en el registro (pregunta 3), y si el marco, escrito como se dice en voz alta, es lo que esperaba (pregunta 7). Las tareas 1 a 8 están en tres PR encadenados que falta fusionar, en este orden: el #1 (tarea 1), el #2 (tareas 2 a 6) y el #3 (tareas 7 y 8). La tarea 9 va en la rama `tarea-9-marco`, encima de la 8. Con ella están hechas todas las tareas con código de la retroalimentación; la 10 y la 11 quedan como backlog hasta que el cliente responda. Avisar a Katalina y Renzo que cada pregunta del banco de 36 debe traer su `marco`, escrito como se dice en voz alta (formato en el README). Cuando el banco esté listo, importarlo desde la app para revisarlo (el mensaje dice qué preguntas no tienen marco) y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
+Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0). En la versión 2.2 de la ERS, quitar la fecha de vigencia de la Ley 21.719 (§2.4), como pide el cliente en 2.7. En esa respuesta, pedirle que valide la versión ampliada de C3 y los códigos del catálogo de justificaciones (antes de que haya registros reales, porque después no se pueden cambiar), y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. También, si una causa de «no evaluable» se descarta al marcar 1 o 0, como hace hoy la app, o si debe quedar en el registro (pregunta 3), y si el marco, escrito como se dice en voz alta, es lo que esperaba (pregunta 7). Las tareas 1 a 8 están en tres PR encadenados que falta fusionar, en este orden: el #1 (tarea 1), el #2 (tareas 2 a 6) y el #3 (tareas 7 y 8). La tarea 9 es el PR #4, encima del #3, y el ícono para iPhone con el README final van en la rama `icono-iphone`, encima de la 9. Con la tarea 9 están hechas todas las tareas con código de la retroalimentación; la 10 y la 11 quedan como backlog hasta que el cliente responda. Avisar a Katalina y Renzo que cada pregunta del banco de 36 debe traer su `marco`, escrito como se dice en voz alta (formato en el README). Cuando el banco esté listo, importarlo desde la app para revisarlo (el mensaje dice qué preguntas no tienen marco) y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
 
 Nota técnica: después de un cambio, el navegador puede seguir usando módulos JS viejos de su caché (sobre todo cuando el service worker se está actualizando, o con el servidor local de Python, que no indica cómo cachear), e incluso mostrar un error tipo «does not provide an export named …». Se resuelve recargando con Ctrl+Shift+R.

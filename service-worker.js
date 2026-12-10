@@ -3,7 +3,7 @@
 // Así, con internet la app siempre está al día, y sin internet sigue
 // funcionando completa con la última versión descargada.
 
-const VERSION = 'peh-toolkit-v5';
+const VERSION = 'peh-toolkit-v6';
 
 // Todo lo que la app necesita para funcionar sin conexión.
 // Rutas relativas para que sirvan igual en local y en GitHub Pages.
@@ -31,6 +31,7 @@ const ARCHIVOS = [
   './data/justificaciones.json',
   './manifest.webmanifest',
   './iconos/icono.svg',
+  './iconos/apple-touch-icon.png',
 ];
 
 // Al instalarse, guarda una copia de todos los archivos de la app.

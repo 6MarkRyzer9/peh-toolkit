@@ -45,7 +45,7 @@ peh-toolkit/
 ├── data/banco.json       preguntas por contexto y tipo Lipman
 ├── data/microguias.json  condiciones de 1 y 0 por criterio
 ├── data/justificaciones.json  causas de un 0 por criterio (catálogo con versión)
-├── iconos/icono.svg      ícono de la PWA
+├── iconos/               icono.svg (PWA y pestaña) y apple-touch-icon.png (iPhone)
 ├── tests/                motor, almacen, exportar, banco, fisica, fechas y codigo (*.test.js)
 ├── manifest.webmanifest
 ├── service-worker.js
