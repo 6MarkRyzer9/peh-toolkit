@@ -3,8 +3,10 @@
 // el resto de la aplicación.
 // RNF-08: cada cambio se guarda al instante y sobrevive a recargar la página.
 // RN4: una sesión cerrada es inmutable.
+// Las fechas se guardan con la hora local y su desfase (fechas.js).
 
 import { CRITERIOS } from './motor.js';
+import { fechaHoraLocal, diaLocal } from './fechas.js';
 
 const CLAVE_SESIONES = 'peh.sesiones';
 const CLAVE_ACTIVA = 'peh.sesionActiva';
@@ -96,7 +98,7 @@ export function crearSesion({ contexto, codigoEvaluado }) {
     codigoEvaluado: codigoEvaluado.trim().toUpperCase(),
     contexto,
     estado: 'abierta',
-    fechaInicio: new Date().toISOString(),
+    fechaInicio: fechaHoraLocal(),
     fechaCierre: null,
     marcas: { C1: null, C2: null, C3: null, C4: null },
     peh: null,
@@ -159,13 +161,15 @@ export function pausarSesion(idSesion) {
   return copiar(sesion);
 }
 
-// Retoma una sesión pausada: vuelve a estar abierta y en curso,
-// con todas sus marcas tal como quedaron.
+// Retoma una sesión sin cerrar: queda abierta y en curso, con todas sus
+// marcas tal como quedaron. Sirve para una pausada y también para una
+// abierta que dejó de estar en curso, por ejemplo porque se creó otra sesión
+// en otra pestaña (punto 2.1, paso 7). Una cerrada nunca se retoma (RN4).
 export function retomarSesion(idSesion) {
   const sesiones = leerSesiones();
   const sesion = buscarSesion(sesiones, idSesion);
-  if (sesion.estado !== 'pausada') {
-    throw new Error('Solo se puede retomar una sesión pausada');
+  if (sesion.estado === 'cerrada') {
+    throw new Error('Una sesión cerrada no se puede retomar (RN4)');
   }
 
   sesion.estado = 'abierta';
@@ -185,7 +189,7 @@ export function cerrarSesion(idSesion, { peh, criteriosFallidos }) {
   }
 
   sesion.estado = 'cerrada';
-  sesion.fechaCierre = new Date().toISOString();
+  sesion.fechaCierre = fechaHoraLocal();
   sesion.peh = peh;
   sesion.criteriosFallidos = [...criteriosFallidos];
   escribirSesiones(sesiones);
@@ -214,11 +218,32 @@ export function listarSesiones() {
   return leerSesiones().map(copiar);
 }
 
+// Sesiones sin cerrar que «Crear sesión» ofrece retomar (RF-12 y punto 2.1,
+// paso 7): las pausadas y, por resguardo, las abiertas que no están en curso.
+// Hoy una abierta solo queda así si se crean dos sesiones desde pestañas
+// distintas, pero sin esta lista sería inaccesible.
+export function listarRetomables() {
+  const activa = almacenamiento.getItem(CLAVE_ACTIVA);
+  return leerSesiones()
+    .filter(
+      (sesion) =>
+        sesion.estado === 'pausada' || (sesion.estado === 'abierta' && sesion.id !== activa),
+    )
+    .map(copiar);
+}
+
+// Códigos de todas las sesiones guardadas en este dispositivo (abiertas,
+// pausadas y cerradas). El código generado nunca repite uno de estos, y si
+// uno escrito a mano ya está aquí, «Crear sesión» lo avisa (punto 2.4).
+export function codigosUsados() {
+  return new Set(leerSesiones().map((sesion) => sesion.codigoEvaluado));
+}
+
 // Banco de preguntas importado (RF-13). Se guarda solo en este dispositivo;
 // mientras no haya uno, la app usa el banco incluido (data/banco.json).
 // banco.js revisa las preguntas antes de guardarlas.
 export function guardarBancoImportado({ preguntas, nombreArchivo }) {
-  const banco = { preguntas, nombreArchivo, importadoEl: new Date().toISOString() };
+  const banco = { preguntas, nombreArchivo, importadoEl: fechaHoraLocal() };
   escribir(CLAVE_BANCO, JSON.stringify(banco));
   return copiar(banco);
 }
@@ -237,24 +262,17 @@ export function borrarBancoImportado() {
   almacenamiento.removeItem(CLAVE_BANCO);
 }
 
-// Fecha local (AAAA-MM-DD) de un instante ISO, para que los filtros del
-// historial coincidan con la fecha que la persona ve en pantalla.
-function fechaLocal(iso) {
-  const fecha = new Date(iso);
-  const relleno = (n) => String(n).padStart(2, '0');
-  return `${fecha.getFullYear()}-${relleno(fecha.getMonth() + 1)}-${relleno(fecha.getDate())}`;
-}
-
 // Filtra el historial (RF-10): solo sesiones cerradas, por rango de fechas
 // de cierre (inclusive), contexto exacto y código (contiene, sin distinguir
 // mayúsculas). Función pura: recibe la lista y no toca el almacenamiento.
+// Se compara el día local del cierre, el mismo que la persona ve en pantalla.
 export function filtrarHistorial(sesiones, { desde, hasta, contexto, codigo } = {}) {
   const codigoBuscado = codigo?.trim().toUpperCase() ?? '';
   return sesiones.filter((sesion) => {
     if (sesion.estado !== 'cerrada') {
       return false;
     }
-    const fecha = fechaLocal(sesion.fechaCierre);
+    const fecha = diaLocal(sesion.fechaCierre);
     if (desde && fecha < desde) {
       return false;
     }

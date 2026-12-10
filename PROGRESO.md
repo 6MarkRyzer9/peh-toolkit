@@ -44,18 +44,51 @@
   - El texto se inserta con `textContent`, nunca como HTML.
   - 4 pruebas nuevas en `tests/banco.test.js` (60 en total).
   - Verificado en el navegador a 360 px: sin desplazamiento horizontal, la fila «Versión ampliada» mide 44 px de alto y no hay errores en la consola.
+- Tarea 2 (punto 2.6 a): cierre a prueba de doble toque.
+  - Antes del cambio se reprodujo el problema: un segundo toque en «Cerrar sesión» dejaba un error en la consola. Nunca creó un segundo registro, porque el cierre actualiza el mismo registro y el almacén rechaza cerrar dos veces.
+  - Ahora `intentarCerrar` no hace nada si la sesión ya se cerró, y el botón se deshabilita apenas se confirma. Si el navegador no deja guardar, el botón se vuelve a habilitar para reintentar.
+  - Prueba nueva en `tests/almacen.test.js`: un segundo cierre, con otros datos, se rechaza y deja un solo registro sin cambios (61 en total). Se comprobó que la prueba falla si se quita la guarda del almacén.
+  - Verificado en el navegador: el doble toque no deja errores y queda un solo registro; una sesión nueva vuelve a habilitar el botón al marcar los cuatro criterios; con el almacenamiento lleno, la sesión sigue abierta y el botón habilitado.
+- Tarea 3 (punto 2.6 b): fechas con la hora local y su desfase.
+  - Las sesiones nuevas guardan sus fechas como `2026-11-25T17:24:03-03:00` (antes, `2026-11-25T20:24:03.000Z`). Es el mismo instante, pero el CSV y el JSON muestran la hora que vio quien evaluaba. Lo mismo para la fecha del banco importado y la del respaldo.
+  - `js/fechas.js` (nuevo, funciones puras): `fechaHoraLocal`, `diaLocal` y `compararFechas`. El service worker lo guarda para funcionar sin internet (versión v3).
+  - Error corregido: el nombre del archivo exportado tomaba el día en UTC, y una sesión cerrada desde las 21:00 salía con el día siguiente. Pasaba en el resultado y en el historial.
+  - El historial ordena por instante y no por texto, porque conviven fechas viejas con «Z» y nuevas con desfase.
+  - Las sesiones guardadas antes del cambio conservan su fecha con «Z»: se muestran, filtran y ordenan bien, y se exportan tal cual (es el mismo instante).
+  - Una prueba fija el orden de las columnas de la tabla 1; las nuevas irán al final, como pidió el cliente.
+  - 10 pruebas nuevas (71 en total). No dependen de la zona horaria del computador: pasan con la de Chile, UTC, India, Kiribati (UTC+14) y Samoa Americana (UTC−11). Se comprobó que detectan cuatro errores introducidos a propósito.
+  - Verificado en el navegador: crear, cerrar y exportar guardan `-03:00`; la pantalla muestra la hora local; una sesión de las 22:30 se exporta con el día correcto; el historial ordena bien una mezcla de fechas viejas y nuevas, y el filtro por día las incluye; el respaldo con almacenamiento lleno también usa la hora local.
+- Tarea 4 (puntos 2.4 y 2.5): código del evaluado generado solo.
+  - Al elegir el contexto, el campo se llena con un código de 4 caracteres (por ejemplo, `T8SG`): crear una sesión toma dos toques. «Otro código» lo cambia y se puede seguir escribiendo uno a mano. Cambiar de contexto no pisa un código ya escrito o generado.
+  - `js/codigo.js` (nuevo): `generarCodigo` usa un alfabeto de 30 símbolos sin I, L, O, U, 0 ni 1 (810.000 códigos) y `crypto.getRandomValues`, que funciona sin internet. Nunca repite un código guardado en el dispositivo: `codigosUsados` (en `js/almacen.js`) reúne los de las sesiones abiertas, pausadas y cerradas. El service worker lo guarda para funcionar sin internet (versión v4).
+  - Un código escrito a mano que ya existe muestra un aviso, sin bloquear, porque la misma persona puede tener varias sesiones (figura 5 de la ERS). Es lo que propusimos; falta que el cliente lo confirme (pregunta 1 del plan).
+  - En la sesión y en el resultado, el código va destacado en una tarjeta con «Copiar» y el recordatorio de anotarlo en la pauta, porque la app guarda solo el código, no a quién corresponde. Como la tarjeta ya lo muestra, el subtítulo no lo repite.
+  - Corrección de paso: al cambiar de pantalla, la nueva empieza arriba (`js/app.js`). Antes heredaba el desplazamiento de la anterior y, al cerrar la sesión, la tarjeta del código quedaba fuera de la vista.
+  - 9 pruebas nuevas (80 en total): 8 en `tests/codigo.test.js` y 1 en `tests/almacen.test.js`. Se comprobó que detectan siete errores introducidos a propósito, entre ellos no revisar los códigos usados y un índice corrido en uno.
+  - Verificado en el navegador a 360 px: dos toques crean la sesión, «Otro código» cambia el código, el aviso aparece con un código repetido y desaparece con «Otro código», el resultado se abre arriba con la tarjeta a la vista, y no hay desplazamiento horizontal ni errores en la consola. El panel integrado bloquea el portapapeles: ahí «Copiar» muestra «No se pudo copiar», y el caso exitoso se probó con un portapapeles simulado.
+- Tarea 5 (puntos 2.7, 2.3 y 2.6 c): textos, sin cambios en la lógica.
+  - «Clasificación de los datos»: el texto del cliente va en el README y en «Acerca de», en cuatro párrafos y sin afirmar fechas de vigencia de la Ley 21.719. Se dejó fuera su frase sobre la etiqueta contextual, porque esa función todavía no existe; se agrega con la tarea 10.
+  - README: la aclaración de RN7 («las preguntas no ponderan en el veredicto, pero condicionan la validez del juicio: una pregunta sin marco acotado no permite resolver C3»), con el ejemplo de Hegel del PEH.
+  - README: diccionario de datos de la exportación (tabla 1) con el formato de cada campo. Destaca que el intervalo `fecha_inicio` → `fecha_cierre` incluye las pausas y no mide la duración de la evaluación. También explica las fechas viejas con «Z», que un código escrito a mano puede repetirse y que una sesión se identifica sin ambigüedad por `id_sesion`, también al juntar exportaciones de varios dispositivos.
+  - Verificado en el navegador a 360 px: «Acerca de» sin desplazamiento horizontal ni errores en la consola.
+- Tarea 6 (punto 2.1, paso 7): sesiones retomables que dicen qué les falta.
+  - «Crear sesión» lista las «Sesiones sin cerrar», cada una con código, contexto, estado («En pausa» o «Abierta»), fecha de inicio y lo que le falta («Faltan: C3, C4», «Falta: C4» o «Lista para cerrar»). Antes decía «2 de 4 criterios marcados». Lo que falta sale del mismo cálculo del motor que usa la pantalla de sesión, así ambas dicen siempre lo mismo.
+  - Resguardo: también aparecen las sesiones abiertas que no están en curso. Hoy solo quedan así si se crean dos sesiones desde pestañas distintas, y antes quedaban inaccesibles. `listarRetomables` (nueva, en `js/almacen.js`) las reúne, y `retomarSesion` ahora acepta una abierta además de una pausada; una cerrada sigue sin poder retomarse (RN4).
+  - 2 pruebas nuevas en `tests/almacen.test.js` (82 en total) y 2 ajustadas al nuevo comportamiento de `retomarSesion`. Se comprobó que detectan cuatro errores introducidos a propósito.
+  - Verificado en el navegador a 360 px: después de recargar, la lista muestra las pausadas y la abierta «olvidada» con lo que les falta; un toque en «Retomar» abre la sesión con sus marcas; «Descartar» la quita. Sin desplazamiento horizontal ni errores en la consola.
 
 ## Pendiente
 
 - Tareas de la retroalimentación del cliente, una a la vez y en el orden de `docs/tareas-retroalimentacion-cliente.md`.
 - Probar la respuesta táctil en celulares reales (Chrome en Android y Safari en iPhone): fluidez, vibración y sensación del rebote. En el navegador integrado se probó con un reloj simulado, porque con el panel oculto no corren las animaciones.
-- Si al equipo le gusta, llevar `superficieTactil` a otros botones (por ejemplo, 1 y 0 de la sesión); hoy está solo en «Nueva sesión», como se pidió.
+- Probar «Copiar» del código en un celular real y en Chrome: el navegador integrado bloquea el portapapeles, así que solo se probó con uno simulado.
+- Si al equipo le gusta, llevar `superficieTactil` a otros botones (por ejemplo, 1 y 0 de la sesión); hoy está solo en la pantalla «Nueva sesión», como se pidió (ahí también la tiene «Otro código»).
 - Banco definitivo de 36 preguntas (Katalina y Renzo; valida Fabrizzio). Se puede probar desde la app con «Importar banco» antes de reemplazar `data/banco.json`.
 - Ícono PNG `apple-touch-icon` para que el iPhone muestre el ícono al agregar la app a la pantalla de inicio (Safari no usa el SVG).
 - README final y congelar la 1.0 el 29 de noviembre.
 
 ## Siguiente paso
 
-Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0); en esa respuesta, pedirle que valide la versión ampliada de C3. Seguir con la tarea 2 (cierre a prueba de doble toque). Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
+Responder al cliente punto por punto y registrar los cambios aceptados en el control de cambios de la ERS (tarea 0). En la versión 2.2 de la ERS, quitar la fecha de vigencia de la Ley 21.719 (§2.4), como pide el cliente en 2.7. En esa respuesta, pedirle que valide la versión ampliada de C3 y que confirme si un código repetido escrito a mano debe solo avisar o bloquear. Las tareas 1 a 6 (las previstas para antes del 29-11) están hechas, pero en ramas encadenadas que no se han fusionado: fusionar el PR #1 y subir las ramas de las tareas 2 a 6, cada una con su PR sobre la rama anterior, para que entren en la 1.0. Después, la tarea 7 (justificación opcional al marcar 0), prevista para el Hito 3 o la entrega final. Avisar a Katalina y Renzo que el banco de 36 preguntas debería traer el campo `marco` (tarea 9). Cuando el banco esté listo, importarlo desde la app para revisarlo y, con el visto bueno de Fabrizzio, reemplazar `data/banco.json`.
 
 Nota técnica: después de un cambio, el navegador puede seguir usando módulos JS viejos de su caché (sobre todo cuando el service worker se está actualizando, o con el servidor local de Python, que no indica cómo cachear), e incluso mostrar un error tipo «does not provide an export named …». Se resuelve recargando con Ctrl+Shift+R.

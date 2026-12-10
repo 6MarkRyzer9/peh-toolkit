@@ -17,14 +17,18 @@ const pantallas = {
   banco: document.querySelector('#pantalla-banco'),
 };
 
+// Cada pantalla empieza arriba. Antes heredaba el desplazamiento de la
+// anterior y, al cerrar la sesión, el código destacado del resultado quedaba
+// fuera de la vista (punto 2.5).
 function navegar(nombre) {
   for (const [clave, seccion] of Object.entries(pantallas)) {
     seccion.classList.toggle('oculto', clave !== nombre);
   }
+  window.scrollTo(0, 0);
 }
 
 // Volver a «Crear sesión» siempre pasa por aquí, para que la lista de
-// sesiones pausadas se repinte al día.
+// sesiones sin cerrar se repinte al día.
 function irACrear() {
   abrirCrearSesion();
   navegar('crear');

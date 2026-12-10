@@ -3,6 +3,7 @@
 
 import { listarSesiones, filtrarHistorial } from '../almacen.js';
 import { generarCsv, generarJson, descargarArchivo } from '../exportar.js';
+import { diaLocal, compararFechas } from '../fechas.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
 
 let filtradas = [];
@@ -30,8 +31,9 @@ export function abrirHistorial() {
   pintarHistorial();
 }
 
+// Con el día local de hoy, no el de UTC (que de noche ya es mañana).
 function nombreArchivo(extension) {
-  const hoy = new Date().toISOString().slice(0, 10);
+  const hoy = diaLocal();
   return `peh-sesiones-${hoy}.${extension}`;
 }
 
@@ -45,8 +47,10 @@ function leerFiltros() {
 }
 
 function pintarHistorial() {
+  // Más recientes primero, comparando el instante y no el texto: conviven
+  // fechas viejas con «Z» y nuevas con desfase (punto 2.6 b del cliente).
   filtradas = filtrarHistorial(listarSesiones(), leerFiltros())
-    .sort((a, b) => b.fechaCierre.localeCompare(a.fechaCierre));
+    .sort((a, b) => compararFechas(b.fechaCierre, a.fechaCierre));
 
   const resumen = document.querySelector('#historial-resumen');
   resumen.textContent =

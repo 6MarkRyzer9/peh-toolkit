@@ -13,7 +13,10 @@ import {
   retomarSesion,
   descartarSesion,
   listarSesiones,
+  listarRetomables,
+  codigosUsados,
   filtrarHistorial,
+  guardarBancoImportado,
   ErrorAlmacenamiento,
 } from '../js/almacen.js';
 
@@ -98,6 +101,24 @@ test('cerrarSesion guarda veredicto y fecha, y la sesión deja de estar activa',
   assert.equal(obtenerSesionActiva(), null);
 });
 
+test('las fechas se guardan con la hora local y su desfase (punto 2.6 b)', () => {
+  const formato = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/;
+  const antes = Date.now();
+
+  const { id, fechaInicio } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
+  for (const criterio of ['C1', 'C2', 'C3', 'C4']) {
+    guardarMarca(id, criterio, 1);
+  }
+  const { fechaCierre } = cerrarSesion(id, { peh: 1, criteriosFallidos: [] });
+  const { importadoEl } = guardarBancoImportado({ preguntas: [], nombreArchivo: 'banco.json' });
+
+  for (const fecha of [fechaInicio, fechaCierre, importadoEl]) {
+    assert.match(fecha, formato);
+    // Es el momento en que se guardó, al segundo.
+    assert.ok(Date.parse(fecha) >= antes - 1000 && Date.parse(fecha) <= Date.now());
+  }
+});
+
 test('cerrarSesion exige los cuatro criterios con valor (RN3)', () => {
   const { id } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
   guardarMarca(id, 'C1', 1);
@@ -115,6 +136,24 @@ test('una sesión cerrada es inmutable (RN4)', () => {
   assert.throws(() => guardarMarca(id, 'C1', 0), /RN4/);
   assert.throws(() => cerrarSesion(id, { peh: 1, criteriosFallidos: [] }), /RN4/);
   assert.throws(() => descartarSesion(id), /RN4/);
+});
+
+test('un doble toque al cerrar deja un solo registro, sin cambios (punto 2.6 a)', () => {
+  const { id } = crearSesion({ contexto: 'catedra', codigoEvaluado: 'A7K2' });
+  for (const criterio of ['C1', 'C2', 'C4']) {
+    guardarMarca(id, criterio, 1);
+  }
+  guardarMarca(id, 'C3', 0);
+  const primera = cerrarSesion(id, { peh: 0, criteriosFallidos: ['C3'] });
+
+  // El segundo cierre (con otros datos, para notar cualquier cambio) se rechaza.
+  assert.throws(() => cerrarSesion(id, { peh: 1, criteriosFallidos: [] }), /RN4/);
+
+  const registros = listarSesiones().filter((sesion) => sesion.id === id);
+  assert.equal(registros.length, 1);
+  assert.equal(registros[0].peh, 0);
+  assert.deepEqual(registros[0].criteriosFallidos, ['C3']);
+  assert.equal(registros[0].fechaCierre, primera.fechaCierre);
 });
 
 test('pausarSesion conserva las marcas y la sesión deja de estar en curso', () => {
@@ -141,15 +180,48 @@ test('retomarSesion reabre la sesión pausada y vuelve a estar en curso', () => 
   assert.equal(obtenerSesionActiva().id, id);
 });
 
-test('una sesión pausada no se marca ni se pausa de nuevo; retomar exige pausada', () => {
+test('una sesión pausada no se marca ni se pausa de nuevo', () => {
   const { id } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
   pausarSesion(id);
 
   assert.throws(() => guardarMarca(id, 'C1', 1), /retómala/);
   assert.throws(() => pausarSesion(id), /abierta/);
+});
 
-  retomarSesion(id);
-  assert.throws(() => retomarSesion(id), /pausada/);
+// Punto 2.1, paso 7: toda sesión sin cerrar se puede retomar desde «Crear sesión».
+test('listarRetomables trae las pausadas y las abiertas que no están en curso', () => {
+  const pausada = crearSesion({ contexto: 'aula', codigoEvaluado: 'A7K2' });
+  pausarSesion(pausada.id);
+  const cerrada = crearSesion({ contexto: 'catedra', codigoEvaluado: 'B1Z9' });
+  for (const criterio of ['C1', 'C2', 'C3', 'C4']) {
+    guardarMarca(cerrada.id, criterio, 1);
+  }
+  cerrarSesion(cerrada.id, { peh: 1, criteriosFallidos: [] });
+  // Dos sesiones creadas seguidas, como desde dos pestañas: la primera queda
+  // abierta, pero ya no está en curso.
+  crearSesion({ contexto: 'rrhh', codigoEvaluado: 'XK21' });
+  crearSesion({ contexto: 'aula', codigoEvaluado: 'ZZ99' });
+
+  const codigos = listarRetomables().map((sesion) => sesion.codigoEvaluado);
+
+  assert.deepEqual(codigos, ['A7K2', 'XK21']); // ni la cerrada ni la que está en curso
+});
+
+test('retomarSesion también deja en curso una abierta que no lo estaba', () => {
+  const olvidada = crearSesion({ contexto: 'rrhh', codigoEvaluado: 'XK21' });
+  guardarMarca(olvidada.id, 'C2', 1);
+  const enCurso = crearSesion({ contexto: 'aula', codigoEvaluado: 'ZZ99' });
+
+  const retomada = retomarSesion(olvidada.id);
+
+  assert.equal(retomada.estado, 'abierta');
+  assert.equal(retomada.marcas.C2, 1);
+  assert.equal(obtenerSesionActiva().id, olvidada.id);
+  // La otra no se pierde: ahora es ella la que se ofrece para retomar.
+  assert.deepEqual(
+    listarRetomables().map((sesion) => sesion.id),
+    [enCurso.id],
+  );
 });
 
 test('una sesión cerrada no se puede pausar ni retomar', () => {
@@ -160,7 +232,7 @@ test('una sesión cerrada no se puede pausar ni retomar', () => {
   cerrarSesion(id, { peh: 1, criteriosFallidos: [] });
 
   assert.throws(() => pausarSesion(id), /abierta/);
-  assert.throws(() => retomarSesion(id), /pausada/);
+  assert.throws(() => retomarSesion(id), /cerrada/);
 });
 
 test('descartarSesion también elimina una sesión pausada', () => {
@@ -179,6 +251,21 @@ test('descartarSesion elimina una sesión abierta y deja de estar activa', () =>
 
   assert.equal(obtenerSesionActiva(), null);
   assert.equal(listarSesiones().length, 0);
+});
+
+// Punto 2.4: el código generado no debe repetir ninguno de los guardados,
+// esté la sesión abierta, en pausa o cerrada.
+test('codigosUsados reúne los códigos de las sesiones abiertas, pausadas y cerradas', () => {
+  const pausada = crearSesion({ contexto: 'aula', codigoEvaluado: 'a7k2' });
+  pausarSesion(pausada.id);
+  const cerrada = crearSesion({ contexto: 'catedra', codigoEvaluado: 'B1Z9' });
+  for (const criterio of ['C1', 'C2', 'C3', 'C4']) {
+    guardarMarca(cerrada.id, criterio, 1);
+  }
+  cerrarSesion(cerrada.id, { peh: 1, criteriosFallidos: [] });
+  crearSesion({ contexto: 'rrhh', codigoEvaluado: 'XK21' });
+
+  assert.deepEqual([...codigosUsados()].sort(), ['A7K2', 'B1Z9', 'XK21']);
 });
 
 // Sesiones de ejemplo para los filtros del historial (RF-10).
