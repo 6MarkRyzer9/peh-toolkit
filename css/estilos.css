@@ -211,6 +211,13 @@ button:disabled {
   font-size: 1.05rem;
 }
 
+/* Marco de la pregunta (punto 2.3): bajo el texto, con la misma etiqueta que
+   el tipo y en negrita, para que no se olvide decirlo. */
+.pregunta-marco {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+
 .pregunta-acciones {
   display: flex;
   gap: 10px;
@@ -595,17 +602,27 @@ textarea:focus-visible {
   word-break: break-all;
 }
 
-/* Selector de tipo Lipman al agregar una pregunta (CU-03, flujo 1a) */
+/* Selector de tipo Lipman al agregar una pregunta (CU-03, flujo 1a) y campo
+   «Marco» del editor (punto 2.3), con el mismo estilo */
 
-.campo-tipo {
+.campo-tipo,
+.campo-marco {
   margin-bottom: 12px;
 }
 
-.campo-tipo label {
+.campo-tipo label,
+.campo-marco label {
   display: block;
   margin-bottom: 6px;
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+/* Aviso si falta el marco: como el de «no evaluable», con el color del
+   texto y no con el suave, para que se lea. */
+.aviso-marco {
+  margin: 8px 0 0;
+  font-size: 0.9rem;
 }
 
 /* Pantalla «Banco de preguntas» (RF-13) */

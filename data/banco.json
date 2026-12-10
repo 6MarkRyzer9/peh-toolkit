@@ -1,11 +1,12 @@
 {
-  "nota": "Preguntas de ejemplo mientras Katalina y Renzo redactan el banco definitivo (36 preguntas: 3 contextos × 4 tipos × 3) y Fabrizzio lo valida.",
+  "nota": "Preguntas de ejemplo mientras Katalina y Renzo redactan el banco definitivo (36 preguntas: 3 contextos × 4 tipos × 3) y Fabrizzio lo valida. «marco» (punto 2.3 del cliente) es el autor, la disciplina, el currículo, la postura o el código al que se acota la pregunta, escrito como se dice en voz alta. Es opcional, pero sin él no se puede resolver C3. Como estas preguntas son genéricas, su marco dice qué nombrar; en la sesión, «Editar» permite cambiarlo por el concreto («para Hegel»).",
   "preguntas": [
     {
       "id": "ej-aula-proceso-1",
       "contexto": "aula",
       "tipo": "proceso",
       "texto": "Cuéntame paso a paso cómo hiciste tu trabajo, desde la idea hasta el resultado.",
+      "marco": "según el procedimiento que vimos en clase",
       "activa": true
     },
     {
@@ -13,6 +14,7 @@
       "contexto": "aula",
       "tipo": "contrafactual",
       "texto": "¿Qué habría pasado con tu resultado si hubieras partido de un dato distinto?",
+      "marco": "según lo que vimos en clase sobre este tema",
       "activa": true
     },
     {
@@ -20,6 +22,7 @@
       "contexto": "aula",
       "tipo": "justificacion",
       "texto": "¿Por qué elegiste ese camino y no otro para resolver el problema?",
+      "marco": "según los métodos que vimos en clase",
       "activa": true
     },
     {
@@ -27,6 +30,7 @@
       "contexto": "aula",
       "tipo": "clarificacion",
       "texto": "Usaste la palabra clave de tu trabajo: ¿qué significa, con tus propias palabras?",
+      "marco": "en esta asignatura",
       "activa": true
     },
     {
@@ -34,6 +38,7 @@
       "contexto": "catedra",
       "tipo": "proceso",
       "texto": "Reconstruye el razonamiento que te llevó de tus premisas a tu conclusión principal.",
+      "marco": "según el autor o la teoría en que se apoya tu trabajo",
       "activa": true
     },
     {
@@ -41,6 +46,7 @@
       "contexto": "catedra",
       "tipo": "contrafactual",
       "texto": "¿Qué cambiaría en tu solución si el supuesto principal fuera falso?",
+      "marco": "según el modelo o la teoría que usaste",
       "activa": true
     },
     {
@@ -48,6 +54,7 @@
       "contexto": "catedra",
       "tipo": "justificacion",
       "texto": "¿Qué evidencia respalda la decisión metodológica central de tu trabajo?",
+      "marco": "según la metodología aceptada en tu disciplina",
       "activa": true
     },
     {
@@ -55,6 +62,7 @@
       "contexto": "catedra",
       "tipo": "clarificacion",
       "texto": "Define con tus palabras el concepto central de tu marco teórico.",
+      "marco": "para el autor o la teoría que citas",
       "activa": true
     },
     {
@@ -62,6 +70,7 @@
       "contexto": "rrhh",
       "tipo": "proceso",
       "texto": "Describe cómo abordarías este problema desde cero: ¿cuál sería tu primer paso y por qué?",
+      "marco": "con el lenguaje o la tecnología del puesto",
       "activa": true
     },
     {
@@ -69,6 +78,7 @@
       "contexto": "rrhh",
       "tipo": "contrafactual",
       "texto": "Si el requisito principal del cliente cambiara a última hora, ¿qué parte de tu solución se vería afectada?",
+      "marco": "en el código o el diseño que presentaste",
       "activa": true
     },
     {
@@ -76,6 +86,7 @@
       "contexto": "rrhh",
       "tipo": "justificacion",
       "texto": "¿Por qué esa tecnología es la adecuada para este caso y qué alternativas descartaste?",
+      "marco": "según los requisitos de este caso",
       "activa": true
     },
     {
@@ -83,6 +94,7 @@
       "contexto": "rrhh",
       "tipo": "clarificacion",
       "texto": "Mencionaste un término técnico: explícalo como se lo explicarías a alguien no técnico.",
+      "marco": "según su uso en la tecnología del puesto",
       "activa": true
     }
   ]

@@ -12,6 +12,9 @@
 // «No evaluable» (punto 2.1, pasos 1 a 3) es una acción secundaria al final
 // de la micro-guía: así la tarjeta en reposo no cambia y queda a un toque de
 // los botones 1 y 0. Su causa deja el criterio sin evaluar.
+// La pregunta muestra su marco (punto 2.3) bajo el texto, para decirlo en
+// voz alta. «Editar» y «Agregar» tienen un campo «Marco» que avisa, sin
+// bloquear, si queda vacío: sin marco no se puede resolver C3.
 
 import { CRITERIOS, calcularVeredicto } from '../motor.js';
 import {
@@ -27,6 +30,7 @@ import {
   cargarPreguntas,
   cargarMicroguias,
   cargarJustificaciones,
+  marcoDe,
   TIPOS_LIPMAN,
 } from '../banco.js';
 import { generarJson, descargarArchivo } from '../exportar.js';
@@ -51,6 +55,7 @@ let preguntas = [];
 let indicePregunta = 0;
 let textoPersonalizado = null;
 let tipoPersonalizado = null; // tipo Lipman de la pregunta editada o agregada
+let marcoPersonalizado = null; // marco de la pregunta editada o agregada, si tiene
 let preguntaAgregada = false;
 let modoEditor = null; // 'editar' | 'agregar' | null
 let microguias = null; // micro-guías de los criterios (RF-06)
@@ -153,6 +158,7 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
   document.querySelector('#boton-otra').addEventListener('click', () => {
     textoPersonalizado = null;
     tipoPersonalizado = null;
+    marcoPersonalizado = null;
     preguntaAgregada = false;
     if (preguntas.length > 0) {
       indicePregunta = (indicePregunta + 1) % preguntas.length;
@@ -161,14 +167,19 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
     mostrarPregunta();
   });
 
+  // Al editar, el campo «Marco» trae el de la pregunta, para cambiarlo por el
+  // concreto («para Hegel»); al agregar, empieza vacío.
   document.querySelector('#boton-editar').addEventListener('click', () => {
-    abrirEditor('editar', document.querySelector('#pregunta-texto').textContent);
+    abrirEditor('editar', document.querySelector('#pregunta-texto').textContent, marcoMostrado());
   });
 
   document.querySelector('#boton-agregar').addEventListener('click', () => {
-    abrirEditor('agregar', '');
+    abrirEditor('agregar', '', '');
   });
 
+  document.querySelector('#pregunta-marco-campo').addEventListener('input', pintarAvisoMarco);
+
+  // Un marco vacío no impide usar la pregunta: solo se avisa (punto 2.3).
   document.querySelector('#boton-usar').addEventListener('click', () => {
     const texto = document.querySelector('#pregunta-campo').value.trim();
     if (!texto) {
@@ -181,6 +192,7 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
         ? document.querySelector('#pregunta-tipo-campo').value || null
         : tipoMostrado();
     textoPersonalizado = texto;
+    marcoPersonalizado = marcoDe({ marco: document.querySelector('#pregunta-marco-campo').value });
     preguntaAgregada = modoEditor === 'agregar';
     cerrarEditor();
     mostrarPregunta();
@@ -226,6 +238,7 @@ async function prepararPreguntas() {
   indicePregunta = 0;
   textoPersonalizado = null;
   tipoPersonalizado = null;
+  marcoPersonalizado = null;
   preguntaAgregada = false;
   cerrarEditor();
   try {
@@ -254,6 +267,11 @@ function mostrarPregunta() {
     texto.textContent =
       'No hay preguntas para este contexto. Puedes agregar una con «Agregar».';
   }
+
+  // El marco va solo si la pregunta tiene uno; si no, la tarjeta queda como antes.
+  const marco = marcoMostrado();
+  document.querySelector('#pregunta-marco').classList.toggle('oculto', marco === null);
+  document.querySelector('#pregunta-marco-texto').textContent = marco ?? '';
 }
 
 // Tipo Lipman de la pregunta que está en pantalla, o null si no tiene.
@@ -264,16 +282,37 @@ function tipoMostrado() {
   return preguntas[indicePregunta]?.tipo ?? null;
 }
 
-function abrirEditor(modo, textoInicial) {
+// Marco de la pregunta que está en pantalla (punto 2.3), o null si no tiene.
+function marcoMostrado() {
+  if (textoPersonalizado) {
+    return marcoPersonalizado;
+  }
+  return marcoDe(preguntas[indicePregunta]);
+}
+
+function abrirEditor(modo, textoInicial, marcoInicial) {
   modoEditor = modo;
   const campo = document.querySelector('#pregunta-campo');
   campo.value = textoInicial;
+  document.querySelector('#pregunta-marco-campo').value = marcoInicial ?? '';
+  pintarAvisoMarco();
   // El selector de tipo aparece solo al agregar (CU-03, flujo 1a).
   document.querySelector('#pregunta-tipo-elegir').classList.toggle('oculto', modo !== 'agregar');
   document.querySelector('#pregunta-tipo-campo').value = '';
   document.querySelector('#pregunta-editor').classList.remove('oculto');
   document.querySelector('#pregunta-acciones').classList.add('oculto');
   campo.focus();
+}
+
+// Con el campo «Marco» vacío aparece el aviso (punto 2.3). El texto se pone y
+// se quita, en vez de solo mostrarlo, para que el lector de pantalla lo lea.
+function pintarAvisoMarco() {
+  const vacio = document.querySelector('#pregunta-marco-campo').value.trim() === '';
+  const aviso = document.querySelector('#pregunta-marco-aviso');
+  aviso.textContent = vacio
+    ? 'Sin marco no se puede resolver C3. Puedes usar la pregunta igual.'
+    : '';
+  aviso.classList.toggle('oculto', !vacio);
 }
 
 function cerrarEditor() {

@@ -111,6 +111,11 @@
       <div class="tarjeta pregunta">
         <span class="pregunta-tipo" id="pregunta-tipo"></span>
         <p class="pregunta-texto" id="pregunta-texto">Cargando preguntas…</p>
+        <!-- Marco de la pregunta (punto 2.3): a qué se acota, para poder juzgar C3 -->
+        <p class="pregunta-marco oculto" id="pregunta-marco">
+          <span class="pregunta-tipo">Marco · dilo en voz alta</span>
+          <span id="pregunta-marco-texto"></span>
+        </p>
 
         <div class="pregunta-acciones" id="pregunta-acciones">
           <button type="button" id="boton-otra" class="boton-suave">Otra</button>
@@ -124,6 +129,23 @@
             rows="3"
             aria-label="Texto de la pregunta"
           ></textarea>
+          <!-- Marco (punto 2.3): no es obligatorio, pero sin él no se puede
+               resolver C3; si falta, aparece un aviso que no bloquea «Usar» -->
+          <div class="campo-marco">
+            <label for="pregunta-marco-campo">Marco</label>
+            <input
+              type="text"
+              id="pregunta-marco-campo"
+              placeholder="Por ejemplo: para Hegel"
+              aria-describedby="pregunta-marco-ayuda"
+            >
+            <p class="ayuda" id="pregunta-marco-ayuda">
+              Acota la pregunta a un autor, disciplina, currículo, postura o código, y
+              dilo en voz alta: «¿Qué es la justicia?» no permite juzgar C3; «¿Qué es la
+              justicia, para Hegel?» sí.
+            </p>
+            <p class="aviso-marco oculto" id="pregunta-marco-aviso" role="status"></p>
+          </div>
           <!-- Solo al agregar: tipo Lipman opcional (CU-03, flujo 1a) -->
           <div id="pregunta-tipo-elegir" class="campo-tipo oculto">
             <label for="pregunta-tipo-campo">Tipo Lipman (opcional)</label>
@@ -374,8 +396,14 @@
         El archivo debe tener el mismo formato que <code>data/banco.json</code>:
         cada pregunta con <code>id</code>, <code>contexto</code> (aula, catedra o rrhh),
         <code>tipo</code> (proceso, contrafactual, justificacion o clarificacion),
-        <code>texto</code> y <code>activa</code>. Descarga el banco en uso para
-        tener una plantilla.
+        <code>texto</code>, <code>marco</code> y <code>activa</code>. Descarga el banco
+        en uso para tener una plantilla.
+      </p>
+      <p class="ayuda">
+        El marco es el autor, la disciplina, el currículo, la postura o el código al
+        que se acota la pregunta, escrito como se dice en voz alta («para Hegel»). Es
+        opcional, pero sin él no se puede resolver C3: al importar, la app avisa qué
+        preguntas no lo tienen.
       </p>
       <p class="ayuda">
         El banco importado se guarda solo en este dispositivo y se usa desde la
