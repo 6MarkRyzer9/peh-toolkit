@@ -1,0 +1,104 @@
+{
+  "nota": "Catálogo de justificaciones de la retroalimentación del cliente del 24-11-2026 (punto 2.1); el cliente puede ajustarlo. Cada criterio tiene dos familias: «incumplimiento» (incumplimiento demostrado: se marca 0 y elegir la causa es opcional) y «noEvaluable» (evidencia insuficiente: no se registra como 0; se elige con «No evaluable» y deja el criterio sin evaluar). Cada opción tiene un código estable: el criterio, I o N según la familia, y dos dígitos (C3-I01). Un código nunca cambia de significado ni se reutiliza, porque queda en registros cerrados. Al cambiar textos u opciones, se sube «version». «detalle» es opcional: una aclaración que se muestra bajo el texto.",
+  "version": 1,
+  "criterios": {
+    "C1": {
+      "incumplimiento": [
+        { "codigo": "C1-I01", "texto": "Repitió de forma mecánica una definición técnica" },
+        { "codigo": "C1-I02", "texto": "No pudo definir un término clave de su trabajo" },
+        {
+          "codigo": "C1-I03",
+          "texto": "No logró explicarlo con sus propias palabras sin perder el significado"
+        },
+        { "codigo": "C1-I04", "texto": "Dependió de la sintaxis técnica del trabajo original" }
+      ],
+      "noEvaluable": [
+        { "codigo": "C1-N01", "texto": "No se formuló pregunta de clarificación semántica" },
+        { "codigo": "C1-N02", "texto": "La pregunta formulada no permitió demostrar este criterio" },
+        { "codigo": "C1-N03", "texto": "Las condiciones de la instancia impidieron la demostración" }
+      ]
+    },
+    "C2": {
+      "incumplimiento": [
+        { "codigo": "C2-I01", "texto": "Salto lógico que no pudo explicar entre premisas y conclusión" },
+        {
+          "codigo": "C2-I02",
+          "texto": "Desconoció los pasos intermedios entre el problema y la solución"
+        },
+        { "codigo": "C2-I03", "texto": "Apeló a criterios arbitrarios" },
+        { "codigo": "C2-I04", "texto": "No pudo reconstruir cómo llegó al resultado" }
+      ],
+      "noEvaluable": [
+        { "codigo": "C2-N01", "texto": "No se alcanzó a interrogar el proceso (¿cómo?, ¿por qué?)" },
+        { "codigo": "C2-N02", "texto": "La pregunta formulada no permitió demostrar este criterio" },
+        { "codigo": "C2-N03", "texto": "Las condiciones de la instancia impidieron la demostración" }
+      ]
+    },
+    "C3": {
+      "incumplimiento": [
+        { "codigo": "C3-I01", "texto": "Afirmó algo factualmente falso" },
+        {
+          "codigo": "C3-I02",
+          "texto": "Confundió dos conceptos distintos",
+          "detalle": "Por ejemplo, inteligencia con intelecto, sabiduría o entendimiento"
+        },
+        {
+          "codigo": "C3-I03",
+          "texto": "Confusión semántica entre términos próximos",
+          "detalle": "Por ejemplo, inteligibilidad con inteligir"
+        },
+        { "codigo": "C3-I04", "texto": "Usó un concepto que no existe en el campo" },
+        {
+          "codigo": "C3-I05",
+          "texto": "Metodología o marco no aceptado en la disciplina o el currículo enseñado"
+        },
+        {
+          "codigo": "C3-I06",
+          "texto": "Postura no sostenible en marcos conocidos",
+          "detalle": "Régimen de forma"
+        },
+        {
+          "codigo": "C3-I07",
+          "texto": "Las premisas no sostienen la conclusión",
+          "detalle": "Régimen de forma"
+        }
+      ],
+      "noEvaluable": [
+        { "codigo": "C3-N01", "texto": "No se alcanzó a interrogar este criterio" },
+        { "codigo": "C3-N02", "texto": "La pregunta formulada no permitió demostrar este criterio" },
+        {
+          "codigo": "C3-N03",
+          "texto": "La respuesta no estaba acotada al marco disciplinar (autor, disciplina, currículo o código)"
+        },
+        {
+          "codigo": "C3-N04",
+          "texto": "Las condiciones de la instancia impidieron la demostración",
+          "detalle": "Por ejemplo, nervios, tiempo o formato"
+        },
+        {
+          "codigo": "C3-N05",
+          "texto": "El evaluador carece de competencia disciplinar para juzgar C3"
+        }
+      ]
+    },
+    "C4": {
+      "incumplimiento": [
+        {
+          "codigo": "C4-I01",
+          "texto": "Atribuyó la autoría del pensamiento a una herramienta o a otra persona"
+        },
+        {
+          "codigo": "C4-I02",
+          "texto": "Evadió o se desligó de la responsabilidad ante un error señalado"
+        },
+        { "codigo": "C4-I03", "texto": "No identificó limitaciones de su producto" },
+        { "codigo": "C4-I04", "texto": "Se excusó en factores externos" }
+      ],
+      "noEvaluable": [
+        { "codigo": "C4-N01", "texto": "No se planteó una pregunta sobre errores o limitaciones" },
+        { "codigo": "C4-N02", "texto": "No se alcanzó a interrogar este criterio" },
+        { "codigo": "C4-N03", "texto": "Las condiciones de la instancia impidieron la demostración" }
+      ]
+    }
+  }
+}

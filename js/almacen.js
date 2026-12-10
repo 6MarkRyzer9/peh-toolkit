@@ -103,6 +103,10 @@ export function crearSesion({ contexto, codigoEvaluado }) {
     marcas: { C1: null, C2: null, C3: null, C4: null },
     peh: null,
     criteriosFallidos: [],
+    // Causa de cada criterio (punto 2.1): la opcional de un 0 o la de un
+    // criterio «no evaluable», y la versión del catálogo de donde viene.
+    justificaciones: { C1: null, C2: null, C3: null, C4: null },
+    versionCatalogo: null,
   };
 
   const sesiones = leerSesiones();
@@ -131,17 +135,124 @@ export function guardarMarca(idSesion, criterio, valor) {
 
   const sesiones = leerSesiones();
   const sesion = buscarSesion(sesiones, idSesion);
+  exigirAbierta(sesion);
+
+  sesion.marcas[criterio] = valor;
+  // La causa tiene que corresponder a la marca: una de incumplimiento
+  // (C3-I01) va solo con 0, y una de «no evaluable» (C3-N01), solo sin marca.
+  // Si ya no corresponde, la marca nueva la reemplaza: marcar 1 borra
+  // cualquier causa, y marcar 1 o 0 después de «no evaluable» borra esa.
+  const corresponde = causaNoEvaluable(sesion, criterio) ? valor === null : valor === 0;
+  if (!corresponde) {
+    quitarJustificacion(sesion, criterio);
+  }
+  escribirSesiones(sesiones);
+  return copiar(sesion);
+}
+
+// Causa opcional de un 0 (punto 2.1, paso 4): un código de «incumplimiento
+// demostrado» del mismo criterio (por ejemplo, C3-I01), o null para quitarla.
+// Solo con la sesión abierta y el criterio en 0, y nunca es necesaria para
+// cerrar. Guarda también la versión del catálogo, para saber qué texto tenía
+// cada código exportado. Las causas de «no evaluable» (C3-N01…) no van aquí:
+// esas no son un 0 (guardarNoEvaluable).
+export function guardarJustificacion(idSesion, criterio, codigo, versionCatalogo) {
+  validarCausa(criterio, codigo, 'I', versionCatalogo);
+
+  const sesiones = leerSesiones();
+  const sesion = buscarSesion(sesiones, idSesion);
+  exigirAbierta(sesion);
+  if (sesion.marcas[criterio] !== 0) {
+    throw new Error(`${criterio} no está marcado con 0: solo un 0 lleva causa`);
+  }
+
+  if (codigo === null) {
+    quitarJustificacion(sesion, criterio);
+  } else {
+    ponerJustificacion(sesion, criterio, codigo, versionCatalogo);
+  }
+  escribirSesiones(sesiones);
+  return copiar(sesion);
+}
+
+// «No evaluable» (punto 2.1, pasos 1 a 3): no hubo condiciones para que el
+// criterio se demostrara (no se alcanzó a interrogar, la pregunta no lo
+// permitía o quien evalúa no tiene la competencia para juzgar C3). No es un
+// 0: el criterio queda (o vuelve a quedar) sin evaluar y se anota la causa,
+// un código de «evidencia insuficiente» del mismo criterio (por ejemplo,
+// C3-N05). El veredicto sigue pendiente (RN3) hasta reinterrogar o derivar el
+// criterio; si después se marca 1 o 0, esa marca reemplaza la causa
+// (guardarMarca). Con null se quita la causa y el criterio sigue sin evaluar.
+export function guardarNoEvaluable(idSesion, criterio, codigo, versionCatalogo) {
+  validarCausa(criterio, codigo, 'N', versionCatalogo);
+
+  const sesiones = leerSesiones();
+  const sesion = buscarSesion(sesiones, idSesion);
+  exigirAbierta(sesion);
+
+  if (codigo === null) {
+    if (causaNoEvaluable(sesion, criterio)) {
+      quitarJustificacion(sesion, criterio);
+    }
+  } else {
+    sesion.marcas[criterio] = null;
+    ponerJustificacion(sesion, criterio, codigo, versionCatalogo);
+  }
+  escribirSesiones(sesiones);
+  return copiar(sesion);
+}
+
+// Causa de «no evaluable» del criterio (por ejemplo, C3-N05), o null si el
+// criterio no quedó así. La usan las pantallas para mostrar ese estado.
+export function causaNoEvaluable(sesion, criterio) {
+  const codigo = sesion.justificaciones?.[criterio];
+  return typeof codigo === 'string' && codigo.startsWith(`${criterio}-N`) ? codigo : null;
+}
+
+// Revisa una causa antes de guardarla: un código de la familia indicada
+// (I, incumplimiento; N, no evaluable) y del mismo criterio, o null para
+// quitarla. Si hay código, también hace falta la versión del catálogo.
+function validarCausa(criterio, codigo, familia, versionCatalogo) {
+  if (!CRITERIOS.includes(criterio)) {
+    throw new Error(`Criterio inválido: ${String(criterio)}`);
+  }
+  const prefijo = `${criterio}-${familia}`;
+  if (codigo !== null && (typeof codigo !== 'string' || !codigo.startsWith(prefijo))) {
+    throw new Error(`Causa inválida para ${criterio}: se espera un código como ${prefijo}01`);
+  }
+  if (codigo !== null && !(Number.isInteger(versionCatalogo) && versionCatalogo > 0)) {
+    throw new Error('Falta la versión del catálogo de justificaciones');
+  }
+}
+
+function ponerJustificacion(sesion, criterio, codigo, versionCatalogo) {
+  // Las sesiones guardadas antes de las justificaciones no tienen el campo.
+  sesion.justificaciones ??= { C1: null, C2: null, C3: null, C4: null };
+  sesion.justificaciones[criterio] = codigo;
+  sesion.versionCatalogo = versionCatalogo;
+}
+
+// Las marcas y sus causas se cambian solo con la sesión abierta: una cerrada
+// es inmutable (RN4) y una pausada hay que retomarla primero.
+function exigirAbierta(sesion) {
   if (sesion.estado === 'cerrada') {
     throw new Error('La sesión está cerrada y no se puede modificar (RN4)');
   }
-
   if (sesion.estado !== 'abierta') {
     throw new Error('Las marcas se corrigen solo con la sesión abierta: retómala primero');
   }
+}
 
-  sesion.marcas[criterio] = valor;
-  escribirSesiones(sesiones);
-  return copiar(sesion);
+// Quita la causa de un criterio. Si ya no queda ninguna, la versión del
+// catálogo tampoco aplica y se borra.
+function quitarJustificacion(sesion, criterio) {
+  if (!sesion.justificaciones?.[criterio]) {
+    return;
+  }
+  sesion.justificaciones[criterio] = null;
+  if (CRITERIOS.every((c) => !sesion.justificaciones[c])) {
+    sesion.versionCatalogo = null;
+  }
 }
 
 // Pausa una sesión abierta para retomarla después. Deja de ser la sesión

@@ -6,10 +6,29 @@
 // banco (RN7), las micro-guías con el botón «?» (RF-06), «Pausar» para
 // retomar la sesión más tarde desde la pantalla «Crear sesión» y el código
 // del evaluado con «Copiar», para anotarlo en la pauta (punto 2.5).
+// Al marcar 0 aparece la lista opcional de causas del catálogo (punto 2.1).
+// En pantalla se llaman «causas» y no «justificaciones», para no
+// confundirlas con el tipo Lipman «Justificación» de la pregunta.
+// «No evaluable» (punto 2.1, pasos 1 a 3) es una acción secundaria al final
+// de la micro-guía: así la tarjeta en reposo no cambia y queda a un toque de
+// los botones 1 y 0. Su causa deja el criterio sin evaluar.
 
 import { CRITERIOS, calcularVeredicto } from '../motor.js';
-import { guardarMarca, cerrarSesion, pausarSesion, ErrorAlmacenamiento } from '../almacen.js';
-import { cargarPreguntas, cargarMicroguias, TIPOS_LIPMAN } from '../banco.js';
+import {
+  guardarMarca,
+  guardarJustificacion,
+  guardarNoEvaluable,
+  causaNoEvaluable,
+  cerrarSesion,
+  pausarSesion,
+  ErrorAlmacenamiento,
+} from '../almacen.js';
+import {
+  cargarPreguntas,
+  cargarMicroguias,
+  cargarJustificaciones,
+  TIPOS_LIPMAN,
+} from '../banco.js';
 import { generarJson, descargarArchivo } from '../exportar.js';
 import { fechaHoraLocal } from '../fechas.js';
 import { activarCopiar } from '../codigo.js';
@@ -35,6 +54,10 @@ let tipoPersonalizado = null; // tipo Lipman de la pregunta editada o agregada
 let preguntaAgregada = false;
 let modoEditor = null; // 'editar' | 'agregar' | null
 let microguias = null; // micro-guías de los criterios (RF-06)
+let catalogo = null; // catálogo de causas: de un 0 y de «no evaluable» (punto 2.1)
+// Criterios con la lista de «no evaluable» abierta para elegir la causa. Vive
+// solo en memoria: hasta que se elige una, nada cambia en la sesión.
+const eligiendoNoEvaluable = new Set();
 
 export function iniciarPantallaSesion({ alPausar, alCerrar }) {
   avisarPausa = alPausar;
@@ -63,6 +86,23 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
     const botonMarca = evento.target.closest('.boton-marca');
     if (botonMarca) {
       marcar(criterio, Number(botonMarca.dataset.valor));
+      return;
+    }
+    const botonCausa = evento.target.closest('.boton-causa');
+    if (botonCausa) {
+      if (botonCausa.closest('[data-familia]').dataset.familia === 'noEvaluable') {
+        elegirNoEvaluable(criterio, botonCausa.dataset.codigo);
+      } else {
+        elegirCausa(criterio, botonCausa.dataset.codigo);
+      }
+      return;
+    }
+    if (evento.target.closest('.boton-no-evaluable')) {
+      alternarNoEvaluable(criterio);
+      return;
+    }
+    if (evento.target.closest('[data-cancelar-no-evaluable]')) {
+      cancelarNoEvaluable(criterio);
     }
   });
 
@@ -70,6 +110,19 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
   cargarMicroguias()
     .then((guias) => {
       microguias = guias;
+    })
+    .catch((error) => console.warn(error));
+
+  // El catálogo de causas, también una vez (punto 2.1). Si no carga o tiene
+  // errores, marcar 1 y 0 funciona igual, solo que sin las listas de causas
+  // ni «No evaluable», que sin ellas no tendría causa que anotar.
+  cargarJustificaciones()
+    .then((cargado) => {
+      catalogo = cargado;
+      llenarCausas();
+      if (sesion) {
+        pintar();
+      }
     })
     .catch((error) => console.warn(error));
 
@@ -163,6 +216,7 @@ function avisarSiNoSeGuardo(error, consecuencia) {
 
 export function abrirSesion(nueva) {
   sesion = nueva;
+  eligiendoNoEvaluable.clear();
   pintar();
   prepararPreguntas();
 }
@@ -232,6 +286,8 @@ function pantallaOculta() {
   return document.querySelector('#pantalla-sesion').classList.contains('oculto');
 }
 
+// Marcar 1 o 0 también cierra la lista de «no evaluable», si estaba abierta,
+// y reemplaza su causa si ya se había elegido una (punto 2.1).
 function marcar(criterio, valor) {
   try {
     sesion = guardarMarca(sesion.id, criterio, valor);
@@ -239,7 +295,61 @@ function marcar(criterio, valor) {
     avisarSiNoSeGuardo(error, `La marca de ${criterio} no se guardó.`);
     return;
   }
+  eligiendoNoEvaluable.delete(criterio);
   pintar();
+}
+
+// Un toque elige la causa del 0; tocar la elegida la quita, porque es
+// opcional (punto 2.1, paso 4). Nunca cambia la marca ni el veredicto.
+function elegirCausa(criterio, codigo) {
+  const nueva = sesion.justificaciones?.[criterio] === codigo ? null : codigo;
+  try {
+    sesion = guardarJustificacion(sesion.id, criterio, nueva, catalogo.version);
+  } catch (error) {
+    avisarSiNoSeGuardo(error, `La causa de ${criterio} no se guardó.`);
+    return;
+  }
+  pintar();
+}
+
+// «No evaluable» (punto 2.1, pasos 1 a 3): un toque elige la causa y el
+// criterio queda sin evaluar, con el veredicto pendiente (RN3). Tocar la
+// elegida la quita y la lista sigue abierta, para elegir otra o cancelar.
+function elegirNoEvaluable(criterio, codigo) {
+  const nueva = causaNoEvaluable(sesion, criterio) === codigo ? null : codigo;
+  try {
+    sesion = guardarNoEvaluable(sesion.id, criterio, nueva, catalogo.version);
+  } catch (error) {
+    avisarSiNoSeGuardo(error, `La causa de ${criterio} no se guardó.`);
+    return;
+  }
+  if (nueva === null) {
+    eligiendoNoEvaluable.add(criterio);
+  } else {
+    eligiendoNoEvaluable.delete(criterio);
+  }
+  pintar();
+}
+
+// El botón «No evaluable» de la micro-guía abre o cierra la lista de causas.
+// Abrirla no cambia nada: el criterio conserva su marca hasta elegir una.
+function alternarNoEvaluable(criterio) {
+  if (eligiendoNoEvaluable.has(criterio)) {
+    eligiendoNoEvaluable.delete(criterio);
+  } else {
+    eligiendoNoEvaluable.add(criterio);
+  }
+  pintar();
+}
+
+// «Cancelar» cierra la lista sin elegir. El foco vuelve al botón que la abrió
+// o, si la micro-guía ya se cerró, al «?», para no perderlo con el teclado.
+function cancelarNoEvaluable(criterio) {
+  eligiendoNoEvaluable.delete(criterio);
+  pintar();
+  const fila = document.querySelector(`.criterio[data-criterio="${criterio}"]`);
+  const abrioLaLista = fila.querySelector('.boton-no-evaluable');
+  (abrioLaLista.offsetParent ? abrioLaLista : fila.querySelector('.boton-guia')).focus();
 }
 
 // CU-07: pide confirmar, calcula el veredicto con el motor y guarda la
@@ -320,32 +430,135 @@ function construirCriterios() {
         </div>
         <div class="botones-marca" role="group" aria-label="Marca de ${criterio}">
           <button type="button" class="boton-guia boton-suave" aria-expanded="false"
-            aria-controls="guia-${criterio}" aria-label="Micro-guía de ${criterio}">?</button>
+            aria-controls="guia-${criterio}"
+            aria-label="Micro-guía de ${criterio} y «No evaluable»">?</button>
           <button type="button" class="boton-marca" data-valor="1"
             aria-pressed="false" aria-label="${criterio} cumple">1</button>
           <button type="button" class="boton-marca" data-valor="0"
             aria-pressed="false" aria-label="${criterio} no cumple">0</button>
         </div>
       </div>
-      <div class="microguia-panel oculto" id="guia-${criterio}"></div>
+      <div class="microguia-panel oculto" id="guia-${criterio}">
+        <div data-guia-texto></div>
+        <button type="button" class="boton-suave boton-no-evaluable oculto"
+          aria-expanded="false" aria-controls="no-evaluable-${criterio}">No evaluable</button>
+      </div>
+      <div class="causas-panel oculto" id="no-evaluable-${criterio}" data-familia="noEvaluable"
+        role="group" aria-label="No evaluable en ${criterio}">
+        <p class="causas-titulo" data-titulo-no-evaluable>No evaluable: elige la causa</p>
+        <div class="causas-opciones"></div>
+        <p class="aviso-no-evaluable oculto" data-aviso-no-evaluable>
+          Este criterio no queda registrado como incumplimiento. Puede reinterrogar con otro
+          formato presencial acorde a la disciplina, o pausar la sesión y derivar este
+          criterio a quien tenga la competencia.
+        </p>
+        <p class="ayuda oculto" data-ayuda-causa>
+          Tócala otra vez para quitarla o elegir otra. Si después marcas 1 o 0, esa marca
+          la reemplaza.
+        </p>
+        <button type="button" class="boton-enlace enlace-en-tarjeta"
+          data-cancelar-no-evaluable>Cancelar</button>
+      </div>
+      <div class="causas-panel oculto" data-familia="incumplimiento" role="group"
+        aria-label="Causa del 0 en ${criterio}, opcional">
+        <p class="causas-titulo">Causa del 0 (opcional)</p>
+        <div class="causas-opciones"></div>
+        <p class="ayuda oculto" data-ayuda-causa>Tócala otra vez para quitarla o elegir otra.</p>
+      </div>
     </div>`,
   ).join('');
 }
 
+// Llena las dos listas de causas de cada criterio con el catálogo (punto
+// 2.1): «incumplimiento demostrado», para un 0, y «evidencia insuficiente»,
+// para «No evaluable».
+function llenarCausas() {
+  for (const criterio of CRITERIOS) {
+    const fila = document.querySelector(`.criterio[data-criterio="${criterio}"]`);
+    for (const familia of ['incumplimiento', 'noEvaluable']) {
+      fila
+        .querySelector(`[data-familia="${familia}"] .causas-opciones`)
+        .replaceChildren(...catalogo.criterios[criterio][familia].map(crearOpcionCausa));
+    }
+  }
+}
+
+// Una causa: botón que se activa y desactiva con un toque, con su detalle
+// opcional en letra más chica. Se arma con textContent, así el texto del
+// JSON nunca se interpreta como HTML.
+function crearOpcionCausa({ codigo, texto, detalle }) {
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'boton-causa';
+  boton.dataset.codigo = codigo;
+  boton.setAttribute('aria-pressed', 'false');
+  boton.append(texto);
+  if (detalle) {
+    const aclaracion = document.createElement('span');
+    aclaracion.className = 'causa-detalle';
+    aclaracion.textContent = detalle;
+    boton.append(aclaracion);
+  }
+  return boton;
+}
+
+// Lista de causas de un 0: se ve solo con el criterio en 0 y el catálogo
+// cargado.
+function pintarCausas(fila, valor, elegida) {
+  const panel = fila.querySelector('[data-familia="incumplimiento"]');
+  panel.classList.toggle('oculto', valor !== 0 || !catalogo);
+  marcarElegida(panel, elegida);
+}
+
+// Lista de «No evaluable»: se ve mientras se elige la causa o si ya hay una.
+// Con la causa elegida aparece el aviso del cliente (punto 2.1, paso 2) y ya
+// no hace falta «Cancelar» ni el botón de la micro-guía.
+function pintarNoEvaluable(fila, criterio, causa) {
+  const eligiendo = eligiendoNoEvaluable.has(criterio);
+  const panel = fila.querySelector('[data-familia="noEvaluable"]');
+  panel.classList.toggle('oculto', !catalogo || !(causa || eligiendo));
+  marcarElegida(panel, causa);
+  panel.querySelector('[data-titulo-no-evaluable]').textContent = causa
+    ? 'No evaluable'
+    : 'No evaluable: elige la causa';
+  panel.querySelector('[data-aviso-no-evaluable]').classList.toggle('oculto', !causa);
+  panel.querySelector('[data-cancelar-no-evaluable]').classList.toggle('oculto', Boolean(causa));
+
+  const boton = fila.querySelector('.boton-no-evaluable');
+  boton.classList.toggle('oculto', !catalogo || Boolean(causa));
+  boton.setAttribute('aria-expanded', String(eligiendo));
+}
+
+// Marca la causa elegida de una lista. Con una elegida, se ve solo esa, para
+// no alargar la pantalla; tocarla de nuevo la quita y vuelven todas. Si la
+// causa guardada ya no está en el catálogo, se muestran todas.
+function marcarElegida(panel, elegida) {
+  const botones = [...panel.querySelectorAll('.boton-causa')];
+  const hayElegida = botones.some((boton) => boton.dataset.codigo === elegida);
+  for (const boton of botones) {
+    const esLaElegida = boton.dataset.codigo === elegida;
+    boton.setAttribute('aria-pressed', String(esLaElegida));
+    boton.classList.toggle('oculto', hayElegida && !esLaElegida);
+  }
+  panel.querySelector('[data-ayuda-causa]').classList.toggle('oculto', !hayElegida);
+}
+
 // Muestra u oculta la micro-guía del criterio sin tapar los botones de
-// marca (CU-05): el panel se abre dentro de la misma tarjeta.
+// marca (CU-05): el panel se abre dentro de la misma tarjeta. Su texto se
+// arma la primera vez; el botón «No evaluable» ya está al final del panel.
 function alternarGuia(criterio, boton) {
   const panel = document.querySelector(`#guia-${criterio}`);
+  const texto = panel.querySelector('[data-guia-texto]');
   const abrir = panel.classList.contains('oculto');
-  if (abrir && panel.childElementCount === 0) {
+  if (abrir && texto.childElementCount === 0) {
     const guia = microguias?.[criterio];
     if (guia) {
-      panel.append(...guia.parrafos.map(crearParrafo));
+      texto.append(...guia.parrafos.map(crearParrafo));
       if (guia.ampliada) {
-        panel.append(crearVersionAmpliada(guia));
+        texto.append(crearVersionAmpliada(guia));
       }
     } else {
-      panel.append(crearParrafo({ texto: 'Micro-guía no disponible.' }));
+      texto.append(crearParrafo({ texto: 'Micro-guía no disponible.' }));
     }
   }
   panel.classList.toggle('oculto', !abrir);
@@ -386,14 +599,25 @@ function pintar() {
   for (const criterio of CRITERIOS) {
     const valor = sesion.marcas[criterio];
     const fila = document.querySelector(`.criterio[data-criterio="${criterio}"]`);
+    const causaN = causaNoEvaluable(sesion, criterio);
 
     // El estado se indica con texto además del color (RNF-14).
     fila.querySelector('[data-estado]').textContent =
-      valor === 1 ? 'cumple (1)' : valor === 0 ? 'no cumple (0)' : 'sin evaluar';
+      valor === 1
+        ? 'cumple (1)'
+        : valor === 0
+          ? 'no cumple (0)'
+          : causaN
+            ? 'no evaluable'
+            : 'sin evaluar';
 
     for (const boton of fila.querySelectorAll('.boton-marca')) {
       boton.setAttribute('aria-pressed', String(Number(boton.dataset.valor) === valor));
     }
+
+    // Las sesiones guardadas antes de las causas no tienen el campo.
+    pintarCausas(fila, valor, sesion.justificaciones?.[criterio] ?? null);
+    pintarNoEvaluable(fila, criterio, causaN);
   }
 
   const resultado = calcularVeredicto(sesion.marcas);
@@ -401,8 +625,12 @@ function pintar() {
   if (resultado.completo) {
     estado.textContent = 'Los cuatro criterios tienen valor. Puedes cerrar la sesión.';
   } else {
-    const plural = resultado.faltan.length > 1 ? 'Faltan' : 'Falta';
-    estado.textContent = `Veredicto pendiente. ${plural}: ${resultado.faltan.join(', ')}.`;
+    // Un criterio «no evaluable» también falta: no es un 0 (RN3, punto 2.1).
+    const faltan = resultado.faltan.map((criterio) =>
+      causaNoEvaluable(sesion, criterio) ? `${criterio} (no evaluable)` : criterio,
+    );
+    const plural = faltan.length > 1 ? 'Faltan' : 'Falta';
+    estado.textContent = `Veredicto pendiente. ${plural}: ${faltan.join(', ')}.`;
   }
 
   // «Cerrar sesión» se habilita solo con los cuatro criterios marcados (RN3).
