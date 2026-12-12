@@ -2,7 +2,7 @@
 // fecha, contexto y código, y exportación de lo filtrado (RF-10, RF-11).
 
 import { listarSesiones, filtrarHistorial } from '../almacen.js';
-import { generarCsv, generarJson, descargarArchivo } from '../exportar.js';
+import { activarBotonesExportar } from '../exportar.js';
 import { diaLocal, compararFechas } from '../fechas.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
 
@@ -15,16 +15,11 @@ export function iniciarPantallaHistorial({ alVolver }) {
   filtros.addEventListener('submit', (evento) => evento.preventDefault());
   filtros.addEventListener('input', pintarHistorial);
 
-  document.querySelector('#boton-historial-csv').addEventListener('click', () => {
-    descargarArchivo(nombreArchivo('csv'), generarCsv(filtradas), 'text/csv;charset=utf-8');
-  });
-  document.querySelector('#boton-historial-json').addEventListener('click', () => {
-    descargarArchivo(
-      nombreArchivo('json'),
-      generarJson(filtradas),
-      'application/json;charset=utf-8',
-    );
-  });
+  // Un botón por formato (data-exportar en index.html), patrón Strategy.
+  activarBotonesExportar(document.querySelector('#pantalla-historial'), () => ({
+    sesiones: filtradas,
+    nombreBase: nombreBase(),
+  }));
 }
 
 export function abrirHistorial() {
@@ -32,9 +27,8 @@ export function abrirHistorial() {
 }
 
 // Con el día local de hoy, no el de UTC (que de noche ya es mañana).
-function nombreArchivo(extension) {
-  const hoy = diaLocal();
-  return `peh-sesiones-${hoy}.${extension}`;
+function nombreBase() {
+  return `peh-sesiones-${diaLocal()}`;
 }
 
 function leerFiltros() {

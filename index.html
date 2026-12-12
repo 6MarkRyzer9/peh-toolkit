@@ -62,6 +62,7 @@
             Se genera solo al elegir el contexto, y también puedes escribirlo. Solo letras
             y números (3 a 12 caracteres). Nunca ingreses nombre, RUT ni contacto.
           </p>
+          <p class="ayuda aviso-marco oculto" id="aviso-dato-personal" role="alert"></p>
           <p class="ayuda oculto" id="aviso-codigo-repetido" role="status">
             Aviso: ese código ya se usó en este dispositivo. Sirve si es la misma persona;
             si no, toca «Otro código».
@@ -223,10 +224,10 @@
       </p>
 
       <div class="acciones-sesion">
-        <button type="button" id="boton-exportar-csv">
+        <button type="button" id="boton-exportar-csv" data-exportar="csv">
           Exportar CSV
         </button>
-        <button type="button" id="boton-exportar-json">
+        <button type="button" id="boton-exportar-json" data-exportar="json">
           Exportar JSON
         </button>
       </div>
@@ -275,8 +276,8 @@
       </p>
 
       <div class="acciones-sesion">
-        <button type="button" id="boton-historial-csv">Exportar CSV</button>
-        <button type="button" id="boton-historial-json">Exportar JSON</button>
+        <button type="button" id="boton-historial-csv" data-exportar="csv">Exportar CSV</button>
+        <button type="button" id="boton-historial-json" data-exportar="json">Exportar JSON</button>
       </div>
 
       <button type="button" id="boton-volver-historial" class="boton-enlace">

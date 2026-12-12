@@ -10,7 +10,7 @@ import {
   cargarJustificaciones,
   textoJustificacion,
 } from '../banco.js';
-import { generarCsv, generarJson, descargarArchivo } from '../exportar.js';
+import { activarBotonesExportar } from '../exportar.js';
 import { diaLocal } from '../fechas.js';
 import { activarCopiar } from '../codigo.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
@@ -26,28 +26,18 @@ export function iniciarPantallaResultado({ alNuevaSesion }) {
     () => sesionMostrada?.codigoEvaluado,
   );
 
-  document.querySelector('#boton-exportar-csv').addEventListener('click', () => {
-    descargarArchivo(
-      nombreArchivo('csv'),
-      generarCsv([sesionMostrada]),
-      'text/csv;charset=utf-8',
-    );
-  });
-
-  document.querySelector('#boton-exportar-json').addEventListener('click', () => {
-    descargarArchivo(
-      nombreArchivo('json'),
-      generarJson([sesionMostrada]),
-      'application/json;charset=utf-8',
-    );
-  });
+  // Un botón por formato (data-exportar en index.html), patrón Strategy.
+  activarBotonesExportar(document.querySelector('#pantalla-resultado'), () => ({
+    sesiones: [sesionMostrada],
+    nombreBase: nombreBase(),
+  }));
 }
 
 // El nombre lleva el día local del cierre. Antes tomaba el día en UTC, y una
 // sesión cerrada de noche en Chile (desde las 21:00) salía con el día siguiente.
-function nombreArchivo(extension) {
+function nombreBase() {
   const fecha = diaLocal(sesionMostrada.fechaCierre);
-  return `peh-sesion-${sesionMostrada.codigoEvaluado}-${fecha}.${extension}`;
+  return `peh-sesion-${sesionMostrada.codigoEvaluado}-${fecha}`;
 }
 
 export async function mostrarResultado(sesion) {

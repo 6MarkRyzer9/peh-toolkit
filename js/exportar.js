@@ -69,6 +69,45 @@ export function generarJson(sesiones) {
   return JSON.stringify(sesiones.map(aRegistro), null, 2);
 }
 
+// Formatos de exportación (patrón Strategy, GoF de comportamiento).
+// Problema que resolvía: cada pantalla (resultado e historial) tenía un
+// botón y un bloque de código por formato, con la extensión y el tipo MIME
+// repetidos; agregar uno (por ejemplo, Excel, que pidió el formulario P6)
+// obligaba a modificar las dos pantallas.
+// Solución: cada formato es un objeto con la misma interfaz y las pantallas
+// eligen uno por su nombre. Un formato nuevo es una entrada aquí y un botón
+// con data-exportar="<nombre>" en index.html; las pantallas no cambian (OCP).
+//   Interfaz de cada estrategia: { extension, tipoMime, generar(sesiones) }
+export const FORMATOS_EXPORTACION = Object.freeze({
+  csv: { extension: 'csv', tipoMime: 'text/csv;charset=utf-8', generar: generarCsv },
+  json: { extension: 'json', tipoMime: 'application/json;charset=utf-8', generar: generarJson },
+});
+
+// Arma el archivo con la estrategia elegida. Función pura: se prueba en Node.
+export function prepararExportacion(formato, sesiones, nombreBase) {
+  const estrategia = FORMATOS_EXPORTACION[formato];
+  if (!estrategia) {
+    throw new Error(`Formato de exportación desconocido: ${String(formato)}`);
+  }
+  return {
+    nombre: `${nombreBase}.${estrategia.extension}`,
+    contenido: estrategia.generar(sesiones),
+    tipoMime: estrategia.tipoMime,
+  };
+}
+
+// Conecta cada botón con data-exportar dentro de `contenedor` con su
+// formato. `obtener()` devuelve { sesiones, nombreBase } al momento del clic.
+export function activarBotonesExportar(contenedor, obtener) {
+  for (const boton of contenedor.querySelectorAll('[data-exportar]')) {
+    boton.addEventListener('click', () => {
+      const { sesiones, nombreBase } = obtener();
+      const archivo = prepararExportacion(boton.dataset.exportar, sesiones, nombreBase);
+      descargarArchivo(archivo.nombre, archivo.contenido, archivo.tipoMime);
+    });
+  }
+}
+
 // Descarga el contenido como archivo desde el navegador.
 export function descargarArchivo(nombre, contenido, tipoMime) {
   const url = URL.createObjectURL(new Blob([contenido], { type: tipoMime }));

@@ -6,7 +6,8 @@
 // «Descartar» (punto 2.1, pasos 3 y 7), y tiene respuesta táctil inspirada
 // en Liquid Glass (js/tactil.js) sin cambiar el diseño en reposo.
 
-import { CRITERIOS, calcularVeredicto } from '../motor.js';
+import { CRITERIOS } from '../motor.js';
+import { veredictoProvisional } from '../servicio-evaluacion.js';
 import {
   crearSesion,
   listarRetomables,
@@ -19,6 +20,7 @@ import {
 } from '../almacen.js';
 import { cargarJustificaciones, textoJustificacion } from '../banco.js';
 import { generarCodigo } from '../codigo.js';
+import { detectarDatoPersonal } from '../privacidad.js';
 import {
   superficieTactil,
   campoVivo,
@@ -53,6 +55,7 @@ export function iniciarCrearSesion({ alCrear, alRetomar }) {
   const campoCodigo = document.querySelector('#codigo-evaluado');
   const botonOtroCodigo = document.querySelector('#boton-otro-codigo');
   const avisoRepetido = document.querySelector('#aviso-codigo-repetido');
+  const avisoDatoPersonal = document.querySelector('#aviso-dato-personal');
   const botonCrear = document.querySelector('#boton-crear');
 
   function leerContexto() {
@@ -64,10 +67,17 @@ export function iniciarCrearSesion({ alCrear, alRetomar }) {
   // este dispositivo. El aviso no bloquea, porque la misma persona puede
   // tener varias sesiones (figura 5 de la ERS); falta que el cliente lo
   // confirme. Un código generado nunca lo activa: no repite ninguno.
+  // Un código que parece un RUT, un teléfono o un correo bloquea «Crear
+  // sesión» y dice por qué (RN5): la app nunca guarda datos personales.
   function actualizarEstado() {
     const codigo = campoCodigo.value.trim().toUpperCase();
-    const codigoOk = PATRON_CODIGO.test(codigo);
+    const datoPersonal = detectarDatoPersonal(codigo);
+    const codigoOk = PATRON_CODIGO.test(codigo) && !datoPersonal;
     botonCrear.disabled = !(leerContexto() && codigoOk);
+    avisoDatoPersonal.textContent = datoPersonal
+      ? `Ese código parece ${datoPersonal}. Usa un código anónimo: toca «Otro código».`
+      : '';
+    avisoDatoPersonal.classList.toggle('oculto', !datoPersonal);
     avisoRepetido.classList.toggle('oculto', !(codigoOk && codigosUsados().has(codigo)));
   }
 
@@ -188,10 +198,10 @@ function elementosDeEntrada() {
 }
 
 // Lo que le falta a una sesión para cerrarse: «Faltan: C3, C4», «Falta: C4»
-// o «Lista para cerrar». Usa el mismo cálculo del motor que la pantalla de
-// sesión, así ambas dicen siempre lo mismo.
+// o «Lista para cerrar». Usa la misma fachada que la pantalla de sesión,
+// así ambas dicen siempre lo mismo.
 function textoPendiente(marcas) {
-  const { faltan } = calcularVeredicto(marcas);
+  const { faltan } = veredictoProvisional({ marcas });
   if (faltan.length === 0) {
     return 'Lista para cerrar';
   }
