@@ -1,0 +1,26 @@
+# Despliegue reproducible del PEH Toolkit (local o en el servidor de la UAH).
+#   cp .env.example .env
+#   docker compose up -d --build --wait
+#   node scripts/smoke.mjs
+# Un solo servicio: no hay base de datos ni secretos, porque los datos de cada
+# evaluador viven en su navegador (RNF-11).
+services:
+  web:
+    build:
+      context: .
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    image: peh-toolkit:${APP_VERSION:-dev}
+    ports:
+      # 127.0.0.1: solo accesible desde el mismo servidor; el proxy HTTPS de
+      # la UAH (o Nginx del sistema) publica la app hacia afuera.
+      - "${HOST_IP:-127.0.0.1}:${PUERTO:-8080}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped

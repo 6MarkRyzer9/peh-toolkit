@@ -1,0 +1,14 @@
+# Fuera del contexto de construcción: no viajan a la imagen.
+.git
+.github
+.claude
+docs
+coverage
+node_modules
+*.md
+.env
+.env.*
+compose.yaml
+scripts
+eslint.config.js
+PROMPT_INICIO.txt
