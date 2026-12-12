@@ -1,0 +1,77 @@
+# Integración continua del PEH Toolkit.
+# Corre en cada Pull Request y en cada push a main. Etapas de lo rápido a lo
+# lento: si una falla, las siguientes no corren y el PR no debe integrarse.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read # privilegio mínimo: el pipeline solo lee el código
+
+jobs:
+  calidad:
+    name: Lint, pruebas, cobertura y mutación
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Métrica con umbral: complejidad ciclomática ≤ 10 por función,
+      # anidamiento ≤ 3 y ≤ 4 parámetros (eslint.config.js). No queda como
+      # dependencia del proyecto.
+      - name: Lint y complejidad
+        run: npx --yes eslint@9 .
+
+      # Unitarias e integración, con umbral de cobertura del dominio (80 %).
+      # Las pantallas y el fondo de IndexedDB se verifican en el navegador
+      # (scripts/verificar-navegador.py) y con la prueba de humo.
+      - name: Pruebas con cobertura (umbral 80 %)
+        run: >
+          node --test --experimental-test-coverage
+          --test-coverage-include=js/motor.js
+          --test-coverage-include=js/almacen.js
+          --test-coverage-include=js/banco.js
+          --test-coverage-include=js/exportar.js
+          --test-coverage-include=js/fechas.js
+          --test-coverage-include=js/codigo.js
+          --test-coverage-include=js/privacidad.js
+          --test-coverage-include=js/estados-sesion.js
+          --test-coverage-include=js/servicio-evaluacion.js
+          --test-coverage-include=js/almacenamiento/persistente.js
+          --test-coverage-include=js/almacenamiento/memoria.js
+          --test-coverage-lines=80
+          --test-coverage-branches=80
+          --test-coverage-functions=80
+
+      # ¿Las pruebas detectan errores? 12 errores introducidos a propósito en
+      # las reglas de negocio; falla si sobreviven más del 10 %.
+      - name: Pruebas de mutación (umbral 90 %)
+        run: node scripts/mutantes.mjs
+
+  contenedor:
+    name: Imagen Docker y prueba de humo
+    needs: calidad
+    runs-on: ubuntu-latest
+    env:
+      APP_VERSION: ${{ github.sha }}
+      PUERTO: 8080
+      HOST_IP: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # La etapa «pruebas» del Dockerfile vuelve a correr node --test.
+      - run: docker compose -p peh-ci up -d --build --wait
+      - run: node scripts/smoke.mjs
+        env:
+          BASE_URL: http://127.0.0.1:8080
+      - if: failure()
+        run: docker compose -p peh-ci logs
+      - if: always()
+        run: docker compose -p peh-ci down -v
