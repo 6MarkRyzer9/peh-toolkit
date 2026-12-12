@@ -98,13 +98,89 @@ Las sesiones viven solo en ese navegador: si se borran sus datos (o se desinstal
 
 Queda fuera de alcance, por decisión del proyecto: detectar IA o plagio, cuentas y login, integración con plataformas de aprendizaje (LMS), audio, video, biometría y el Índice de Dependencia. Tampoco sincroniza entre dispositivos: para juntar resultados se usan las exportaciones.
 
+## Arquitectura
+
+[docs/arquitectura.md](docs/arquitectura.md) explica el diseño con las vistas 4+1, todas con diagramas:
+
+- escenarios con la trazabilidad de cada historia de usuario;
+- vistas lógica, de desarrollo, de procesos y física.
+
+También explica los patrones de diseño del código y su principio SOLID:
+
+- Repositorio con inyección de dependencias en `almacen.js`;
+- Estrategia en `exportar.js`;
+- Mediador en `app.js`;
+- Proxy en `service-worker.js`.
+
+Y además dónde el código todavía no cumple algún principio, las decisiones de diseño con sus alternativas descartadas y qué cambió respecto de la ERS.
+
 ## Pruebas
 
 ```bash
-node --test
+npm test
 ```
 
-Requiere Node 18 o superior y no usa dependencias. Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), el almacenamiento, la exportación, la validación del banco y del catálogo de justificaciones, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
+(Es lo mismo que `node --test`.) Requiere Node 18 o superior y no usa dependencias. Hay tres tipos de pruebas:
+
+- **Unitarias**, por módulo:
+  - el motor, con las 16 combinaciones de 1 y 0 y los casos «sin evaluar»;
+  - el almacenamiento, con valores límite del código (2, 3, 12 y 13 caracteres) y el almacenamiento lleno;
+  - la exportación;
+  - la validación del banco y del catálogo de justificaciones;
+  - las fechas con su desfase;
+  - el generador de códigos;
+  - el resorte de las animaciones.
+- **De integración** (`tests/integracion.test.js`): recorren la historia de usuario completa con los módulos reales juntos. Son crear, marcar, causa del 0, cerrar con el motor, historial y exportar, más dos flujos de error («no evaluable» impide cerrar y una sesión cerrada no cambia).
+- **De contrato:** cada botón de exportar de `index.html` tiene su formato, y la versión coincide en `package.json`, «Acerca de» y el registro de cambios.
+
+## Calidad: métrica y umbral
+
+```bash
+npm run cobertura
+```
+
+Mide la cobertura de líneas, ramas y funciones de los módulos de lógica (`js/*.js`) con un **umbral del 90 %**. Si no se alcanza, el comando termina con error. Hoy da 95,7 % de líneas, 97,1 % de ramas y 96,5 % de funciones. Necesita Node 22.8 o superior.
+
+La cobertura tiene límites:
+
+- No mide las pantallas (`js/pantallas/`), porque Node no tiene DOM. Esas se revisan a mano en el navegador a 360 px.
+- Una línea cubierta no es una línea verificada. Por eso también se comprueba que las pruebas detectan errores introducidos a propósito; [docs/arquitectura.md](docs/arquitectura.md) (sección 10) trae dos ejemplos para hacerlo en vivo.
+
+## Integración continua
+
+[.github/workflows/pruebas.yml](.github/workflows/pruebas.yml) corre `npm test` y `npm run cobertura` en GitHub Actions en cada pull request y en cada cambio que llega a `main`. Si algo falla, el PR lo muestra antes de fusionar.
+
+Despliegue: no hay paso de build. Al fusionar en `main`, GitHub Pages publica el sitio.
+
+## Versiones
+
+Las versiones siguen SemVer (MAYOR.MENOR.PARCHE).
+
+- La versión vive en `package.json` y se ve en «Acerca de».
+- Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+- Cada versión publicada lleva su etiqueta en Git (`v1.0.0`, `v1.0.1`).
+
+La app no tiene secretos: no usa claves, cuentas ni servidores, así que no hay nada que configurar para levantarla.
+
+## Uso de IA en el desarrollo
+
+La app no usa IA: el juicio de C1 a C4 es siempre humano (RN2, RNF-04). En cambio, el equipo sí usó IA para programar. Esta sección dice qué generó, cómo se verificó y qué hubo que corregir.
+
+- **Herramienta:** Claude Code, un asistente de programación, guiado por [CLAUDE.md](CLAUDE.md). Ese archivo tiene las reglas del proyecto, las que no se rompen y el orden de trabajo.
+- **Qué generó:** la mayor parte del código JavaScript y CSS, las pruebas y borradores de documentación (README, `PROGRESO.md`, la arquitectura y el borrador de respuesta al cliente). Lo hizo a partir de la ERS y de la retroalimentación del cliente, en pasos pequeños: una función con su prueba, una explicación y el visto bueno del equipo antes de seguir.
+- **Cómo se verificó:**
+  - cada cambio con su prueba y la suite completa en verde;
+  - errores introducidos a propósito para comprobar que las pruebas los detectan (en la tarea 9, 13 de 13);
+  - revisión en el navegador a 360 px, sin desplazamiento horizontal ni errores en la consola, también en la versión publicada;
+  - las reglas que no se rompen, revisadas en cada paso;
+  - desde la 1.0.1, el CI en cada pull request.
+- **Qué hubo que corregir:**
+  - Un rediseño visual (Liquid Glass) cambió el aspecto neumórfico aprobado. Se revirtió (commit `b4ccd12`), y desde entonces es regla no tocar el diseño en reposo.
+  - El importador de bancos descartaba sin avisar los campos que no conocía, como `marco`. Se detectó en la tarea 9 y se corrigió.
+  - El nombre del archivo exportado usaba la fecha en UTC: de noche en Chile salía con el día siguiente. Se corrigió en la tarea 3.
+  - El navegador seguía usando módulos viejos después de un cambio. Se corrigió en el service worker (`cache: 'no-cache'`).
+
+El equipo revisa y completa esta sección con su propia experiencia antes de la presentación.
 
 ## Banco de preguntas
 

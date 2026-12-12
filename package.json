@@ -1,0 +1,15 @@
+{
+  "name": "peh-toolkit",
+  "version": "1.0.1",
+  "description": "Asistente para evaluar defensas orales con el Protocolo de Explicabilidad Humana (PEH) de Fabrizzio Fatoruzzo.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "cobertura": "node --test --experimental-test-coverage --test-coverage-exclude=\"tests/**\" --test-coverage-lines=90 --test-coverage-branches=90 --test-coverage-functions=90"
+  }
+}

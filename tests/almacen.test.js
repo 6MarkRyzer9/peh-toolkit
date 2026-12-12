@@ -63,6 +63,22 @@ test('crearSesion rechaza contexto o código inválidos', () => {
   assert.throws(() => crearSesion({ contexto: 'aula', codigoEvaluado: 'con espacio' }), /Código/);
 });
 
+// Valores límite de RN5: el código tiene de 3 a 12 letras y números.
+// Particiones: muy corto (2), los dos bordes válidos (3 y 12), muy largo (13),
+// y caracteres que no son letras ni números (un RUT, un correo, una tilde).
+test('el código acepta de 3 a 12 letras y números: valores límite y particiones (RN5)', () => {
+  for (const valido of ['A7K', 'A7K2B9C3D4E5', '  t8s  ']) {
+    assert.equal(crearSesion({ contexto: 'aula', codigoEvaluado: valido }).estado, 'abierta');
+  }
+  for (const invalido of ['A7', 'A7K2B9C3D4E5F', '12.345.678-5', 'ana@uah.cl', 'ÑANDÚ', '', 42]) {
+    assert.throws(
+      () => crearSesion({ contexto: 'aula', codigoEvaluado: invalido }),
+      /Código inválido/,
+      `debería rechazar ${JSON.stringify(invalido)}`,
+    );
+  }
+});
+
 test('guardarMarca persiste: la marca sigue ahí al volver a leer (RNF-08)', () => {
   const { id } = crearSesion({ contexto: 'aula', codigoEvaluado: 'B1Z9' });
 

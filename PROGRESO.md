@@ -120,6 +120,23 @@
   - El service worker guarda el PNG para funcionar sin internet y pasa a la versión v6.
   - README: cómo instalar la app en Android y en iPhone, el aviso de que borrar los datos del navegador borra las sesiones (cerrar y exportar antes) y una sección «Qué no hace» con lo que queda fuera de alcance.
   - Verificado en el navegador: el PNG carga en 180 × 180, queda en la caché v6 y la consola no muestra errores. Falta verlo en un iPhone real.
+- Versión 1.0.1, preparación para la presentación final (11-12, rama `hito-3-calidad`). Se contrastó el repositorio con la pauta del Hito 3 y se completó lo que faltaba, sin cambiar lo que la app hace ni su aspecto:
+  - **Patrón Estrategia en la exportación:** `FORMATOS`, en `js/exportar.js`, registra CSV y JSON. Las pantallas de resultado e historial llaman a `exportarSesiones(formato, …)`, y cada botón dice su formato con `data-formato`. Un formato nuevo no toca las pantallas (OCP). Tiene 4 pruebas nuevas, entre ellas una que revisa que los botones de `index.html` estén registrados.
+  - **Prueba de integración** (`tests/integracion.test.js`): la historia completa con los módulos reales, más los flujos de error RN3 y RN4. También hay valores límite del código del evaluado (2, 3, 12 y 13 caracteres, un RUT y un correo).
+  - **Métrica con umbral:** `npm run cobertura` exige 90 % de líneas, ramas y funciones en `js/*.js`. Hoy da 95,7 / 97,1 / 96,5.
+  - **CI:** `.github/workflows/pruebas.yml` corre las pruebas y el umbral en cada PR y en `main`.
+  - **SemVer:** `package.json` (sin dependencias, con `npm test` y `npm run cobertura`), `CHANGELOG.md` con 1.0.0 y 1.0.1, y la versión en «Acerca de». `tests/version.test.js` revisa que las tres coincidan.
+  - **`docs/arquitectura.md`:**
+    - vistas 4+1 con diagramas;
+    - trazabilidad HU → RF → OE;
+    - patrones (Repositorio con DIP, Estrategia, Mediador, Proxy) con su principio SOLID;
+    - dónde el código no cumple algún principio;
+    - decisiones con su alternativa descartada;
+    - cambios respecto de la ERS;
+    - límites de la métrica.
+  - **Errores introducidos a propósito para comprobar las pruebas:** con un solo 0 que aprueba, o sin la revisión de RN4, fallan 3 pruebas en cada caso.
+  - **README:** arquitectura, pruebas, calidad, integración continua, versiones y uso de IA (borrador para que el equipo lo complete).
+  - Hay 119 pruebas, todas en verde.
 
 ## Pendiente
 
@@ -130,6 +147,13 @@
 - Banco definitivo de 36 preguntas, cada una con su marco (Katalina y Renzo; valida Fabrizzio). Se puede probar desde la app con «Importar banco» antes de reemplazar `data/banco.json`: el mensaje dice qué preguntas no tienen marco.
 - Probar en un iPhone real que «Agregar a inicio» muestra el ícono nuevo.
 - Fusionar los PR #1 a #4 y la rama `icono-iphone` en `main`: GitHub Pages publica desde `main`, así que la versión publicada todavía no tiene las tareas 1 a 9.
+- Para la presentación (pauta del Hito 3), lo que solo puede hacer el equipo:
+  - que otra persona revise y apruebe cada PR (GitHub no deja aprobar el propio);
+  - completar la sección «Uso de IA» del README con su experiencia;
+  - firmar el acta de aceptación con el cliente;
+  - ensayar la demostración (escenario en `docs/arquitectura.md`, sección 1);
+  - crear las etiquetas `v1.0.0` y `v1.0.1`;
+  - opcionalmente, exigir que el CI pase antes de fusionar en `main`.
 
 ## Siguiente paso
 

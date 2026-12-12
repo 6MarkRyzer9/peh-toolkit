@@ -2,7 +2,14 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generarCsv, generarJson, COLUMNAS_CSV } from '../js/exportar.js';
+import { readFileSync } from 'node:fs';
+import {
+  generarCsv,
+  generarJson,
+  COLUMNAS_CSV,
+  FORMATOS,
+  prepararExportacion,
+} from '../js/exportar.js';
 
 const SESION_RECHAZADA = {
   id: 'abc-123',
@@ -145,4 +152,41 @@ test('el JSON trae los mismos campos y vuelve a leerse sin pérdida', () => {
 test('sin sesiones: CSV solo con encabezado y JSON con lista vacía', () => {
   assert.equal(generarCsv([]), `﻿${COLUMNAS_CSV.join(';')}`);
   assert.equal(generarJson([]), '[]');
+});
+
+// Formatos de exportación (patrón Estrategia, principio abierto/cerrado).
+
+test('cada formato arma su archivo: nombre con extensión, contenido y tipo', () => {
+  const csv = prepararExportacion('csv', [SESION_APROBADA], 'peh-sesion-B1Z9-2026-11-14');
+  assert.equal(csv.nombre, 'peh-sesion-B1Z9-2026-11-14.csv');
+  assert.equal(csv.contenido, generarCsv([SESION_APROBADA]));
+  assert.equal(csv.tipoMime, 'text/csv;charset=utf-8');
+
+  const json = prepararExportacion('json', [SESION_APROBADA], 'peh-sesiones-2026-11-14');
+  assert.equal(json.nombre, 'peh-sesiones-2026-11-14.json');
+  assert.equal(json.contenido, generarJson([SESION_APROBADA]));
+  assert.equal(json.tipoMime, 'application/json;charset=utf-8');
+});
+
+test('un formato desconocido se rechaza en vez de descargar algo vacío', () => {
+  assert.throws(() => prepararExportacion('xlsx', [], 'peh'), /Formato de exportación desconocido/);
+  // Una propiedad heredada de Object no cuenta como formato.
+  assert.throws(() => prepararExportacion('toString', [], 'peh'), /desconocido/);
+  assert.throws(() => prepararExportacion(undefined, [], 'peh'), /desconocido/);
+});
+
+test('los formatos no se pueden alterar desde otro módulo', () => {
+  assert.ok(Object.isFrozen(FORMATOS));
+  assert.ok(Object.values(FORMATOS).every(Object.isFrozen));
+});
+
+test('cada botón de exportar de index.html tiene su formato registrado', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const usados = [...html.matchAll(/data-formato="([^"]+)"/g)].map(([, formato]) => formato);
+
+  // Resultado e historial: CSV y JSON en cada una.
+  assert.deepEqual(usados.sort(), ['csv', 'csv', 'json', 'json']);
+  for (const formato of usados) {
+    assert.ok(Object.hasOwn(FORMATOS, formato), `falta el formato «${formato}» en FORMATOS`);
+  }
 });
