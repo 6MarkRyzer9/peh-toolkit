@@ -2,7 +2,7 @@
 // fecha, contexto y código, y exportación de lo filtrado (RF-10, RF-11).
 
 import { listarSesiones, filtrarHistorial } from '../almacen.js';
-import { generarCsv, generarJson, descargarArchivo } from '../exportar.js';
+import { exportarSesiones } from '../exportar.js';
 import { diaLocal, compararFechas } from '../fechas.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
 
@@ -15,16 +15,12 @@ export function iniciarPantallaHistorial({ alVolver }) {
   filtros.addEventListener('submit', (evento) => evento.preventDefault());
   filtros.addEventListener('input', pintarHistorial);
 
-  document.querySelector('#boton-historial-csv').addEventListener('click', () => {
-    descargarArchivo(nombreArchivo('csv'), generarCsv(filtradas), 'text/csv;charset=utf-8');
-  });
-  document.querySelector('#boton-historial-json').addEventListener('click', () => {
-    descargarArchivo(
-      nombreArchivo('json'),
-      generarJson(filtradas),
-      'application/json;charset=utf-8',
-    );
-  });
+  // Cada botón dice su formato (data-formato); exportar.js sabe cómo generarlo.
+  for (const boton of document.querySelectorAll('#pantalla-historial [data-formato]')) {
+    boton.addEventListener('click', () => {
+      exportarSesiones(boton.dataset.formato, filtradas, nombreBase());
+    });
+  }
 }
 
 export function abrirHistorial() {
@@ -32,9 +28,9 @@ export function abrirHistorial() {
 }
 
 // Con el día local de hoy, no el de UTC (que de noche ya es mañana).
-function nombreArchivo(extension) {
-  const hoy = diaLocal();
-  return `peh-sesiones-${hoy}.${extension}`;
+// Va sin extensión: la pone el formato.
+function nombreBase() {
+  return `peh-sesiones-${diaLocal()}`;
 }
 
 function leerFiltros() {
@@ -82,6 +78,7 @@ function pintarHistorial() {
     .join('');
 
   const sinDatos = filtradas.length === 0;
-  document.querySelector('#boton-historial-csv').disabled = sinDatos;
-  document.querySelector('#boton-historial-json').disabled = sinDatos;
+  for (const boton of document.querySelectorAll('#pantalla-historial [data-formato]')) {
+    boton.disabled = sinDatos;
+  }
 }

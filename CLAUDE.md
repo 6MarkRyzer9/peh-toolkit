@@ -23,7 +23,10 @@ App web (MVP) que asiste a quien evalúa una defensa oral o una entrevista técn
 - HTML, CSS y JavaScript con módulos ES. Sin framework ni paso de build.
 - Datos en `localStorage`, siempre a través de `js/almacen.js` (para poder cambiar a IndexedDB sin tocar el resto).
 - PWA: `manifest.webmanifest` y `service-worker.js` para funcionar sin internet.
-- Pruebas con `node --test` (Node 18 o superior), sin dependencias. Por eso `js/motor.js` no toca el DOM.
+- Pruebas con `node --test` o `npm test` (Node 18 o superior), sin dependencias. Por eso `js/motor.js` no toca el DOM.
+- Calidad: `npm run cobertura` exige 90 % de líneas, ramas y funciones en `js/*.js` (Node 22.8 o superior). El CI lo corre en cada pull request.
+- Versión SemVer en `package.json`, la misma que muestra «Acerca de» y que encabeza `CHANGELOG.md` (lo revisa `tests/version.test.js`). Al subir la versión hay que cambiar los tres.
+- Exportación con el patrón Estrategia: un formato nuevo es una entrada en `FORMATOS` (`js/exportar.js`) y un botón con `data-formato` en `index.html`.
 - Publicación en GitHub Pages desde la rama `main`.
 
 ## Estructura
@@ -46,10 +49,13 @@ peh-toolkit/
 ├── data/microguias.json  condiciones de 1 y 0 por criterio
 ├── data/justificaciones.json  causas de un 0 por criterio (catálogo con versión)
 ├── iconos/               icono.svg (PWA y pestaña) y apple-touch-icon.png (iPhone)
-├── tests/                motor, almacen, exportar, banco, fisica, fechas y codigo (*.test.js)
+├── tests/                motor, almacen, exportar, banco, fisica, fechas, codigo, integracion y version (*.test.js)
 ├── manifest.webmanifest
 ├── service-worker.js
-├── docs/                 ERS y plan (no se publican en la app)
+├── .github/workflows/pruebas.yml  CI: npm test y npm run cobertura en cada PR y en main
+├── docs/                 ERS, plan y arquitectura.md (vistas 4+1, patrones, SOLID); no se publican en la app
+├── package.json          versión (SemVer) y scripts test y cobertura; sin dependencias
+├── CHANGELOG.md          cambios de cada versión
 ├── PROGRESO.md           lo hecho, lo pendiente y el siguiente paso
 ├── LICENSE
 └── README.md

@@ -223,10 +223,11 @@
       </p>
 
       <div class="acciones-sesion">
-        <button type="button" id="boton-exportar-csv">
+        <!-- data-formato: la clave del formato en FORMATOS (exportar.js) -->
+        <button type="button" id="boton-exportar-csv" data-formato="csv">
           Exportar CSV
         </button>
-        <button type="button" id="boton-exportar-json">
+        <button type="button" id="boton-exportar-json" data-formato="json">
           Exportar JSON
         </button>
       </div>
@@ -275,8 +276,8 @@
       </p>
 
       <div class="acciones-sesion">
-        <button type="button" id="boton-historial-csv">Exportar CSV</button>
-        <button type="button" id="boton-historial-json">Exportar JSON</button>
+        <button type="button" id="boton-historial-csv" data-formato="csv">Exportar CSV</button>
+        <button type="button" id="boton-historial-json" data-formato="json">Exportar JSON</button>
       </div>
 
       <button type="button" id="boton-volver-historial" class="boton-enlace">
@@ -365,6 +366,9 @@
           Código fuente:
           <a href="https://github.com/6MarkRyzer9/peh-toolkit">github.com/6MarkRyzer9/peh-toolkit</a>
         </p>
+        <!-- La versión sale de package.json (SemVer); tests/version.test.js
+             revisa que coincidan. -->
+        <p>Versión <span id="version-app">1.0.1</span>.</p>
       </div>
 
       <button type="button" id="boton-volver-acerca" class="boton-enlace">

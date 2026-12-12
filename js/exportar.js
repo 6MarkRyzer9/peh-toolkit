@@ -69,6 +69,40 @@ export function generarJson(sesiones) {
   return JSON.stringify(sesiones.map(aRegistro), null, 2);
 }
 
+// Formatos de exportación (patrón Estrategia). Cada formato sabe generar su
+// contenido y con qué extensión y tipo se descarga. Las pantallas no conocen
+// los formatos: cada botón dice el suyo con `data-formato`. Así, agregar uno
+// nuevo (por ejemplo, TSV) es sumar una entrada aquí y un botón en
+// index.html, sin tocar resultado.js ni historial.js (principio abierto/cerrado).
+export const FORMATOS = Object.freeze({
+  csv: Object.freeze({ extension: 'csv', tipoMime: 'text/csv;charset=utf-8', generar: generarCsv }),
+  json: Object.freeze({
+    extension: 'json',
+    tipoMime: 'application/json;charset=utf-8',
+    generar: generarJson,
+  }),
+});
+
+// Arma el archivo de un formato sin tocar el navegador (por eso se prueba con
+// Node). `nombreBase` va sin extensión: la pone el formato.
+export function prepararExportacion(formato, sesiones, nombreBase) {
+  const estrategia = Object.hasOwn(FORMATOS, formato) ? FORMATOS[formato] : null;
+  if (!estrategia) {
+    throw new Error(`Formato de exportación desconocido: ${String(formato)}`);
+  }
+  return {
+    nombre: `${nombreBase}.${estrategia.extension}`,
+    contenido: estrategia.generar(sesiones),
+    tipoMime: estrategia.tipoMime,
+  };
+}
+
+// Exporta y descarga en el formato pedido.
+export function exportarSesiones(formato, sesiones, nombreBase) {
+  const { nombre, contenido, tipoMime } = prepararExportacion(formato, sesiones, nombreBase);
+  descargarArchivo(nombre, contenido, tipoMime);
+}
+
 // Descarga el contenido como archivo desde el navegador.
 export function descargarArchivo(nombre, contenido, tipoMime) {
   const url = URL.createObjectURL(new Blob([contenido], { type: tipoMime }));
