@@ -1,0 +1,27 @@
+flowchart LR
+  subgraph GH["GitHub"]
+    direction TB
+    R["Repositorio<br/>ramas · Pull Requests · etiquetas"]
+    CI["GitHub Actions en cada PR<br/>lint · pruebas · cobertura<br/>mutación · imagen · humo"]
+    R --> CI
+  end
+  subgraph UAH["«servidor» UAH"]
+    direction TB
+    PX["Proxy HTTPS<br/>Nginx o Apache con certificado"]
+    subgraph C["«contenedor» peh-toolkit:1.1.0"]
+      NG["Nginx Alpine sin root<br/>:8080 · /health<br/>archivos estáticos"]
+    end
+    PX -->|127.0.0.1:8080| NG
+  end
+  subgraph DEV["«dispositivo» del evaluador"]
+    direction TB
+    NAV["Navegador"]
+    SW["Service worker<br/>caché sin conexión"]
+    IDB[("IndexedDB<br/>sesiones")]
+    NAV --- SW
+    NAV --- IDB
+  end
+  XL["CSV o JSON<br/>Excel · Google Sheets"]
+  CI -->|"v1.1.0<br/>docker compose up"| PX
+  PX -->|"HTTPS<br/>primera carga"| NAV
+  IDB -->|exporta| XL

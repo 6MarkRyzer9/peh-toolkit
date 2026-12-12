@@ -1,0 +1,37 @@
+sequenceDiagram
+  autonumber
+  actor E as Evaluador
+  participant P as PantallaSesion
+  participant F as ServicioEvaluacion (Facade)
+  participant A as almacen.js
+  participant S as EstadoSesion (State)
+  participant M as motor.js
+  participant D as IndexedDB (Adapter)
+  Note over E,D: Objetivo: crear, marcar C1–C4 y cerrar en menos de 10 s de interacción (RNF-02)
+  E->>P: elige contexto (código generado solo)
+  P->>A: crearSesion()
+  loop 4 toques: C1, C2, C3, C4
+    E->>P: toca 1 o 0
+    P->>A: guardarMarca() → caché al instante
+    A--)D: escritura en segundo plano
+  end
+  E->>P: Cerrar sesión y confirmar
+  P->>P: deshabilita el botón y marca «cerrando»
+  E-xP: segundo toque (doble toque): se ignora
+  P->>F: cerrarEvaluacion(id)
+  F->>A: cerrarSesion(id)
+  A->>S: estadoDe(sesion).cerrar()
+  S-->>A: «cerrada» (si ya estaba cerrada: error RN4)
+  A->>M: calcularVeredicto(marcas)
+  M-->>A: peh, fallidos (RN1, RN3)
+  A--)D: guarda la sesión cerrada
+  F->>A: confirmarGuardado()
+  alt IndexedDB confirmó
+    D-->>F: ok
+    F-->>P: sesión cerrada e inmutable
+    P-->>E: Veredicto PEH = 0 · Falló C3 + micro-guía (menos de 100 ms)
+  else disco lleno (CU-07, 6a)
+    D-->>F: ErrorAlmacenamiento (la caché se deshace)
+    F-->>P: error: la sesión sigue abierta
+    P-->>E: aviso + descarga de respaldo JSON
+  end

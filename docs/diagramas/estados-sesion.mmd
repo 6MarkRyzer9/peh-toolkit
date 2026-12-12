@@ -1,0 +1,14 @@
+stateDiagram-v2
+  direction LR
+  [*] --> Abierta : crearSesion
+  Abierta --> Abierta : marcar / justificar / no evaluable
+  Abierta --> Pausada : pausar
+  Pausada --> Abierta : retomar
+  Abierta --> Cerrada : cerrar [C1–C4 con valor]
+  Abierta --> [*] : descartar
+  Pausada --> [*] : descartar
+  Cerrada --> Cerrada : marcar, pausar, retomar, cerrar o descartar → rechazado (RN4)
+  note right of Cerrada
+    Estado final: registro inmutable
+    con peh y criteriosFallidos
+  end note

@@ -1,0 +1,79 @@
+classDiagram
+  direction LR
+  class PantallaSesion {
+    <<pantallas/sesion.js>>
+    +marcar(criterio, valor)
+    +intentarCerrar()
+  }
+  class ServicioEvaluacion {
+    <<Facade · servicio-evaluacion.js>>
+    +veredictoProvisional(sesion) Veredicto
+    +cerrarEvaluacion(id) Sesion
+    +respaldoDeCierre(sesion) Sesion
+  }
+  class Motor {
+    <<motor.js · función pura>>
+    +calcularVeredicto(marcas) Veredicto
+  }
+  class Almacen {
+    <<almacen.js>>
+    +crearSesion(datos) Sesion
+    +guardarMarca(id, c, v) Sesion
+    +cerrarSesion(id, esperado?) Sesion
+    +confirmarGuardado() Promise
+    +usarAlmacenamiento(a)
+  }
+  class EstadoSesion {
+    <<State · estados-sesion.js>>
+    +marcar() +pausar() +retomar()
+    +cerrar() +descartar()
+  }
+  class Abierta
+  class Pausada
+  class Cerrada
+  class AlmacenClaveValor {
+    <<interface>>
+    +getItem(clave) string
+    +setItem(clave, valor)
+    +removeItem(clave)
+  }
+  class AlmacenamientoPersistente {
+    <<Adapter · persistente.js>>
+    -cache: Map
+    +confirmarEscrituras() Promise
+  }
+  class FondoIndexedDB {
+    <<indexeddb.js>>
+    +leerTodo() +escribir() +borrar()
+  }
+  class ConexionIndexedDB {
+    <<Singleton>>
+    +abrirBaseDeDatos() Promise
+  }
+  class FormatoExportacion {
+    <<Strategy · exportar.js>>
+    +extension
+    +tipoMime
+    +generar(sesiones) string
+  }
+  class Privacidad {
+    <<privacidad.js>>
+    +detectarDatoPersonal(texto)
+  }
+  PantallaSesion ..> ServicioEvaluacion
+  ServicioEvaluacion ..> Motor
+  ServicioEvaluacion ..> Almacen
+  Almacen ..> Motor : RN1
+  Almacen ..> EstadoSesion : RN4
+  Almacen ..> Privacidad : RN5
+  Almacen --> AlmacenClaveValor
+  EstadoSesion <|-- Abierta
+  EstadoSesion <|-- Pausada
+  EstadoSesion <|-- Cerrada
+  AlmacenClaveValor <|.. AlmacenamientoPersistente
+  AlmacenClaveValor <|.. localStorage
+  AlmacenClaveValor <|.. AlmacenamientoEnMemoria
+  AlmacenamientoPersistente --> FondoIndexedDB
+  FondoIndexedDB ..> ConexionIndexedDB
+  FormatoExportacion <|.. CSV
+  FormatoExportacion <|.. JSON
