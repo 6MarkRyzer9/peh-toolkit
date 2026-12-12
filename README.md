@@ -72,11 +72,28 @@ Cada sesión cerrada se exporta como una fila del CSV o un objeto del JSON, con 
 
 ## Tecnología
 
-HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de build. Datos en `localStorage`. PWA para uso sin conexión.
+HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de build. Datos en **IndexedDB** (ERS §3.3.2), con respaldo automático a `localStorage` si el navegador bloquea IndexedDB. PWA para uso sin conexión. Versión actual: **1.1.0** ([versionado semántico](https://semver.org/lang/es/)).
+
+Al abrir la versión 1.1.0 por primera vez, las sesiones guardadas por la 1.0 en `localStorage` se copian solas a IndexedDB. La copia original no se borra.
+
+### Arquitectura, patrones y SOLID
+
+| Patrón (categoría) | Dónde | Problema que resuelve | Principio |
+|---|---|---|---|
+| **State** (comportamiento) | `js/estados-sesion.js` | Las reglas de cada estado (abierta, pausada, cerrada; RN4) estaban repetidas en seis funciones | SRP, OCP |
+| **Adapter** (estructural) | `js/almacenamiento/persistente.js` | IndexedDB es asíncrono; el almacén y las pantallas usan la interfaz síncrona de `localStorage` | DIP, LSP |
+| **Singleton** (creacional) | `abrirBaseDeDatos()` en `js/almacenamiento/indexeddb.js` | Una sola conexión a IndexedDB: dos abiertas bloquean las actualizaciones del esquema | — |
+| **Facade** (estructural) | `js/servicio-evaluacion.js` | Cerrar (CU-07) usa motor, estados, almacén y confirmación del guardado; la pantalla calculaba el veredicto por su cuenta | SRP, DIP |
+| **Strategy** (comportamiento) | `FORMATOS_EXPORTACION` en `js/exportar.js` | Cada formato estaba repetido en dos pantallas; agregar uno obligaba a modificarlas | OCP |
+
+`js/almacenamiento/elegir.js` es el único lugar que conoce las implementaciones concretas (IndexedDB, `localStorage`, memoria). `app.js` le entrega la elegida a `almacen.js` con `usarAlmacenamiento()`: es la raíz de composición (DIP).
+
+Dónde el código aún no cumple: las pantallas (`js/pantallas/*.js`) mezclan presentación con algo de flujo (por ejemplo, `sesion.js` tiene más de 600 líneas), y `almacen.js` todavía guarda sesiones y banco importado en el mismo módulo (SRP).
 
 ## Probar la app
 
-- Versión publicada (GitHub Pages): <https://6markryzer9.github.io/peh-toolkit/>
+- Versión publicada en el servidor de la UAH: _(pendiente: agregar la URL al desplegar)_
+- Respaldo en GitHub Pages: <https://6markryzer9.github.io/peh-toolkit/>
 - En tu computador, desde la carpeta del proyecto, levanta un servidor estático y abre <http://localhost:8000>:
 
 ```bash
@@ -98,13 +115,35 @@ Las sesiones viven solo en ese navegador: si se borran sus datos (o se desinstal
 
 Queda fuera de alcance, por decisión del proyecto: detectar IA o plagio, cuentas y login, integración con plataformas de aprendizaje (LMS), audio, video, biometría y el Índice de Dependencia. Tampoco sincroniza entre dispositivos: para juntar resultados se usan las exportaciones.
 
-## Pruebas
+## Pruebas y calidad
 
 ```bash
-node --test
+node --test                          # 158 pruebas, sin dependencias (Node 18+)
+node scripts/mutantes.mjs            # ¿las pruebas detectan errores? (umbral 90 %)
+python3 scripts/verificar-navegador.py   # en Chromium: IndexedDB, sin internet, tiempos
 ```
 
-Requiere Node 18 o superior y no usa dependencias. Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), el almacenamiento, la exportación, la validación del banco y del catálogo de justificaciones, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
+Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), la tabla completa de transiciones de estado, el almacenamiento (incluido el disco lleno al cerrar), la detección de RUT, teléfonos y correos, los valores límite del código, la exportación, la validación del banco y del catálogo de justificaciones, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
+
+Métricas con umbral, revisadas por el pipeline (`.github/workflows/ci.yml`) en cada Pull Request:
+
+| Métrica | Umbral | Valor actual |
+|---|---|---|
+| Complejidad ciclomática por función (`eslint.config.js`) | ≤ 10 | Ninguna función la supera |
+| Cobertura del dominio (líneas y ramas) | ≥ 80 % | 96,5 % y 97,1 % |
+| Puntaje de mutación (12 errores introducidos en las reglas) | ≥ 90 % | 100 % |
+
+La cobertura dice qué líneas se ejecutaron, no si se verificó su resultado. Por eso se miden también las mutaciones: las dos primeras corridas dejaron vivos dos errores que la cobertura no mostraba, y se agregaron las pruebas que los detectan.
+
+## Despliegue
+
+```bash
+cp .env.example .env
+docker compose up -d --build --wait     # Nginx Alpine sin root; corre las pruebas al construir
+node scripts/smoke.mjs                  # prueba de humo
+```
+
+La guía paso a paso para el servidor de la UAH (con Docker o copiando archivos, HTTPS y checklist) está en [docs/despliegue-uah.md](docs/despliegue-uah.md). No hay secretos: `.env.example` solo trae versión y puerto.
 
 ## Banco de preguntas
 

@@ -21,7 +21,8 @@ App web (MVP) que asiste a quien evalúa una defensa oral o una entrevista técn
 
 ## Tecnología
 - HTML, CSS y JavaScript con módulos ES. Sin framework ni paso de build.
-- Datos en `localStorage`, siempre a través de `js/almacen.js` (para poder cambiar a IndexedDB sin tocar el resto).
+- Datos en IndexedDB (respaldo: `localStorage`, luego memoria), siempre a través de `js/almacen.js`. La implementación la elige `js/almacenamiento/elegir.js` al abrir la app; `almacen.js` solo conoce la interfaz getItem/setItem/removeItem. Antes de mostrar algo como guardado de forma definitiva (el cierre), esperar `confirmarGuardado()`.
+- Patrones con propósito, no decorativos: State (`estados-sesion.js`), Adapter y Singleton (`almacenamiento/`), Facade (`servicio-evaluacion.js`) y Strategy (`FORMATOS_EXPORTACION`). Las pantallas cierran y calculan el veredicto solo a través de la fachada.
 - PWA: `manifest.webmanifest` y `service-worker.js` para funcionar sin internet.
 - Pruebas con `node --test` (Node 18 o superior), sin dependencias. Por eso `js/motor.js` no toca el DOM.
 - Publicación en GitHub Pages desde la rama `main`.
@@ -35,6 +36,10 @@ peh-toolkit/
 │   ├── app.js            navegación entre pantallas
 │   ├── motor.js          cálculo del veredicto (función pura)
 │   ├── almacen.js        guardar y leer sesiones
+│   ├── almacenamiento/   IndexedDB (adaptador con caché, conexión única), memoria y elección
+│   ├── estados-sesion.js ciclo de vida de la sesión (patrón State)
+│   ├── servicio-evaluacion.js  veredicto y cierre para las pantallas (patrón Facade)
+│   ├── privacidad.js     detecta RUT, teléfonos y correos (RN5)
 │   ├── banco.js          cargar preguntas, micro-guías y catálogo de justificaciones
 │   ├── exportar.js       CSV y JSON
 │   ├── fechas.js         hora local con su desfase (función pura)
@@ -46,7 +51,9 @@ peh-toolkit/
 ├── data/microguias.json  condiciones de 1 y 0 por criterio
 ├── data/justificaciones.json  causas de un 0 por criterio (catálogo con versión)
 ├── iconos/               icono.svg (PWA y pestaña) y apple-touch-icon.png (iPhone)
-├── tests/                motor, almacen, exportar, banco, fisica, fechas y codigo (*.test.js)
+├── tests/                *.test.js (node --test), incluidos estados, almacenamiento y privacidad
+├── scripts/              smoke.mjs, mutantes.mjs y verificar-navegador.py
+├── deploy/nginx.conf     Nginx del contenedor (Dockerfile, compose.yaml)
 ├── manifest.webmanifest
 ├── service-worker.js
 ├── docs/                 ERS y plan (no se publican en la app)

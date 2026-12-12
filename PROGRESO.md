@@ -1,6 +1,6 @@
 # Progreso del PEH Toolkit
 
-Última actualización: 10 de diciembre de 2026.
+Última actualización: 12 de diciembre de 2026.
 
 ## Hecho
 
@@ -120,6 +120,17 @@
   - El service worker guarda el PNG para funcionar sin internet y pasa a la versión v6.
   - README: cómo instalar la app en Android y en iPhone, el aviso de que borrar los datos del navegador borra las sesiones (cerrar y exportar antes) y una sección «Qué no hace» con lo que queda fuera de alcance.
   - Verificado en el navegador: el PNG carga en 180 × 180, queda en la caché v6 y la consola no muestra errores. Falta verlo en un iPhone real.
+
+- Entrega final (12-12, rama `entrega-final/v1.1.0`), a partir de la auditoría contra la ERS y la pauta del Hito 3:
+  - Datos en IndexedDB, como pide la ERS (§3.3.2), con migración automática desde `localStorage` y respaldo si el navegador bloquea IndexedDB. Las pantallas no cambiaron de interfaz (patrón Adapter, conexión única con Singleton).
+  - El almacén calcula el veredicto al cerrar y rechaza uno que no coincida con las marcas (RN1). Antes guardaba el que le pasaba la pantalla. Las pantallas cierran a través de `js/servicio-evaluacion.js` (Facade), que además espera la confirmación de IndexedDB.
+  - Ciclo de vida de la sesión con el patrón State (`js/estados-sesion.js`); una pausada ya no se puede cerrar sin retomarla.
+  - Formatos de exportación como Strategy: un formato nuevo es una entrada en `FORMATOS_EXPORTACION` y un botón con `data-exportar`.
+  - RN5: un código escrito a mano que es un RUT válido, un teléfono o un correo bloquea «Crear sesión» con un aviso (`js/privacidad.js`).
+  - `validarBanco` y `validarJustificaciones` refactorizadas: superaban la complejidad 10.
+  - Dockerfile con Nginx Alpine sin root, compose, pipeline de CI (lint, cobertura ≥ 80 %, mutación ≥ 90 %, imagen y humo) y guía de despliegue en la UAH (`docs/despliegue-uah.md`).
+  - 158 pruebas en verde (51 nuevas), cobertura del dominio de 96,5 % en líneas, 12 de 12 mutantes detectados. Verificado en Chromium: migración, historia completa en 0,3 s, PEH 1 y 0, recarga, RUT rechazado, CSV, sin internet y consola limpia.
+  - Falta: construir la imagen una vez (el entorno donde se preparó no tenía acceso a Docker Hub), ver la primera corrida del pipeline y desplegar en el servidor de la UAH.
 
 ## Pendiente
 
