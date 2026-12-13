@@ -1,12 +1,42 @@
-// app.js — punto de entrada: navegación entre pantallas.
+// app.js — punto de entrada: elige dónde guardar y maneja la navegación
+// entre pantallas.
 
-import { obtenerSesionActiva } from './almacen.js';
+import { obtenerSesionActiva, usarAlmacenamiento } from './almacen.js';
+import { elegirAlmacenamiento } from './almacenamiento/elegir.js';
 import { iniciarCrearSesion, abrirCrearSesion } from './pantallas/crear-sesion.js';
 import { iniciarPantallaSesion, abrirSesion } from './pantallas/sesion.js';
 import { iniciarPantallaResultado, mostrarResultado } from './pantallas/resultado.js';
 import { iniciarPantallaHistorial, abrirHistorial } from './pantallas/historial.js';
 import { iniciarPantallaAcerca } from './pantallas/acerca.js';
 import { iniciarPantallaBanco, abrirBanco } from './pantallas/banco-preguntas.js';
+import { iniciarInterruptorTema } from './tema.js';
+
+// El interruptor de tema funciona desde el inicio, antes de abrir IndexedDB.
+iniciarInterruptorTema({ boton: document.querySelector('#boton-tema') });
+
+// Dónde guardar (DIP): este es el único lugar que conoce las implementaciones
+// concretas. Se espera antes de pintar cualquier pantalla, porque todas leen
+// del almacén. Con IndexedDB, si un cambio no se pudo guardar y nadie lo
+// estaba esperando (por ejemplo, una marca), se avisa y se recarga: así la
+// pantalla vuelve a mostrar exactamente lo que quedó guardado.
+const { almacenamiento, tipo: tipoAlmacenamiento } = await elegirAlmacenamiento({
+  alFallar: (error) => {
+    console.error(error);
+    window.alert(
+      'No se pudo guardar el último cambio en este dispositivo (almacenamiento lleno o bloqueado). ' +
+        'La app se recargará con lo último que sí quedó guardado.',
+    );
+    window.location.reload();
+  },
+});
+usarAlmacenamiento(almacenamiento);
+document.documentElement.dataset.almacenamiento = tipoAlmacenamiento;
+if (tipoAlmacenamiento === 'memoria') {
+  window.alert(
+    'Este navegador no permite guardar datos (¿modo privado?). Puedes evaluar, ' +
+      'pero si recargas la página se pierde lo que no hayas exportado.',
+  );
+}
 
 const pantallas = {
   crear: document.querySelector('#pantalla-crear'),

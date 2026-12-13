@@ -1,0 +1,95 @@
+classDiagram
+  direction LR
+  class PantallaSesion {
+    <<pantallas/sesion.js>>
+    +marcar(criterio, valor)
+    +intentarCerrar()
+  }
+  class ServicioEvaluacion {
+    <<Facade · servicio-evaluacion.js>>
+    +veredictoProvisional(sesion) Veredicto
+    +cerrarEvaluacion(id) Sesion
+    +respaldoDeCierre(sesion) Sesion
+  }
+  class Motor {
+    <<motor.js · función pura>>
+    +calcularVeredicto(marcas) Veredicto
+  }
+  class Almacen {
+    <<almacen.js>>
+    +crearSesion(datos) Sesion
+    +guardarMarca(id, c, v) Sesion
+    +guardarRespuesta(id, texto) Sesion
+    +cerrarSesion(id, esperado?) Sesion
+    +confirmarGuardado() Promise
+    +usarAlmacenamiento(a)
+  }
+  class EstadoSesion {
+    <<State · estados-sesion.js>>
+    Abierta · Pausada · Cerrada
+    +marcar() +pausar() +retomar()
+    +cerrar() +descartar()
+  }
+  class AlmacenClaveValor {
+    <<interface · también localStorage y memoria>>
+    +getItem(clave) string
+    +setItem(clave, valor)
+    +removeItem(clave)
+  }
+  class AlmacenamientoPersistente {
+    <<Adapter · persistente.js>>
+    -cache: Map
+    +confirmarEscrituras() Promise
+  }
+  class FondoIndexedDB {
+    <<indexeddb.js>>
+    +leerTodo() +escribir() +borrar()
+  }
+  class ConexionIndexedDB {
+    <<Singleton>>
+    +abrirBaseDeDatos() Promise
+  }
+  class FormatoExportacion {
+    <<Strategy · exportar.js · csv, json>>
+    +extension
+    +tipoMime
+    +generar(sesiones) string
+  }
+  class PantallaRespuesta {
+    <<pantallas/respuesta.js>>
+    +guardarAhora() bool
+  }
+  class IProcesadorRespuesta {
+    <<interface · Strategy · procesadores.js>>
+    +modo
+    +disponible() bool
+    +procesar(entrada, op) Promise
+  }
+  class TextoStrategy
+  class ImagenOcrStrategy {
+    -cargarReconocedor
+  }
+  class VozTranscripcionStrategy {
+    -ClaseReconocimiento
+  }
+  class Privacidad {
+    <<privacidad.js>>
+    +detectarDatoPersonal(texto)
+  }
+  PantallaSesion ..> ServicioEvaluacion
+  ServicioEvaluacion ..> Motor
+  ServicioEvaluacion ..> Almacen
+  Almacen ..> Motor : RN1
+  Almacen ..> EstadoSesion : RN4
+  Almacen ..> Privacidad : RN5
+  Almacen --> AlmacenClaveValor
+  AlmacenClaveValor <|.. AlmacenamientoPersistente
+  AlmacenamientoPersistente --> FondoIndexedDB
+  FondoIndexedDB ..> ConexionIndexedDB
+  PantallaSesion ..> PantallaRespuesta
+  PantallaRespuesta ..> IProcesadorRespuesta
+  PantallaRespuesta ..> Almacen : RF-14
+  IProcesadorRespuesta <|.. TextoStrategy
+  IProcesadorRespuesta <|.. ImagenOcrStrategy
+  IProcesadorRespuesta <|.. VozTranscripcionStrategy
+  IProcesadorRespuesta ..> Privacidad : RN5

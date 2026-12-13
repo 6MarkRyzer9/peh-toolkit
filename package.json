@@ -1,0 +1,14 @@
+{
+  "name": "peh-toolkit",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PEH Toolkit: aplica el Protocolo de Explicabilidad Humana en vivo, sin conexión y sin IA.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "lint": "npx --yes eslint@9 .",
+    "mutantes": "node scripts/mutantes.mjs",
+    "start": "python3 -m http.server 8080"
+  }
+}

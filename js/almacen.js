@@ -5,8 +5,15 @@
 // RN4: una sesión cerrada es inmutable.
 // Las fechas se guardan con la hora local y su desfase (fechas.js).
 
-import { CRITERIOS } from './motor.js';
+import { CRITERIOS, calcularVeredicto } from './motor.js';
+import { estadoDe } from './estados-sesion.js';
 import { fechaHoraLocal, diaLocal } from './fechas.js';
+import { detectarDatoPersonal } from './privacidad.js';
+import {
+  normalizarRespuesta,
+  avisoDatoPersonal,
+  LIMITE_RESPUESTA,
+} from './respuesta/procesadores.js';
 
 const CLAVE_SESIONES = 'peh.sesiones';
 const CLAVE_ACTIVA = 'peh.sesionActiva';
@@ -92,6 +99,10 @@ export function crearSesion({ contexto, codigoEvaluado }) {
   if (typeof codigoEvaluado !== 'string' || !PATRON_CODIGO.test(codigoEvaluado.trim())) {
     throw new Error('Código inválido: solo letras y números, 3 a 12 caracteres (RN5)');
   }
+  const datoPersonal = detectarDatoPersonal(codigoEvaluado);
+  if (datoPersonal) {
+    throw new Error(`Código inválido: parece ${datoPersonal}. Usa un código anónimo (RN5)`);
+  }
 
   const sesion = {
     id: crypto.randomUUID(),
@@ -107,6 +118,8 @@ export function crearSesion({ contexto, codigoEvaluado }) {
     // criterio «no evaluable», y la versión del catálogo de donde viene.
     justificaciones: { C1: null, C2: null, C3: null, C4: null },
     versionCatalogo: null,
+    // Respuesta del evaluado (RF-14). Las sesiones anteriores no la tienen.
+    respuestaRegistrada: null,
   };
 
   const sesiones = leerSesiones();
@@ -232,15 +245,38 @@ function ponerJustificacion(sesion, criterio, codigo, versionCatalogo) {
   sesion.versionCatalogo = versionCatalogo;
 }
 
+// Respuesta del evaluado (RF-14): un texto opcional, escrito, extraído de una
+// foto o dictado (respuesta/procesadores.js). Solo con la sesión abierta, y
+// al cerrar queda inmutable con las marcas (RN4). RN5 ampliada: no se guarda
+// si contiene un RUT, un correo o un teléfono. Un texto vacío la borra.
+// Nunca influye en el veredicto: el motor solo lee C1 a C4.
+export function guardarRespuesta(idSesion, texto) {
+  if (texto !== null && typeof texto !== 'string') {
+    throw new Error('La respuesta debe ser un texto');
+  }
+  if (String(texto ?? '').trim().length > LIMITE_RESPUESTA) {
+    throw new Error(`La respuesta supera los ${LIMITE_RESPUESTA} caracteres`);
+  }
+  const limpio = normalizarRespuesta(texto);
+  const aviso = avisoDatoPersonal(limpio);
+  if (aviso) {
+    throw new Error(aviso);
+  }
+
+  const sesiones = leerSesiones();
+  const sesion = buscarSesion(sesiones, idSesion);
+  exigirAbierta(sesion);
+
+  sesion.respuestaRegistrada = limpio === '' ? null : limpio;
+  escribirSesiones(sesiones);
+  return copiar(sesion);
+}
+
 // Las marcas y sus causas se cambian solo con la sesión abierta: una cerrada
-// es inmutable (RN4) y una pausada hay que retomarla primero.
+// es inmutable (RN4) y una pausada hay que retomarla primero. La regla la
+// decide el estado de la sesión (patrón State, estados-sesion.js).
 function exigirAbierta(sesion) {
-  if (sesion.estado === 'cerrada') {
-    throw new Error('La sesión está cerrada y no se puede modificar (RN4)');
-  }
-  if (sesion.estado !== 'abierta') {
-    throw new Error('Las marcas se corrigen solo con la sesión abierta: retómala primero');
-  }
+  estadoDe(sesion).marcar();
 }
 
 // Quita la causa de un criterio. Si ya no queda ninguna, la versión del
@@ -260,11 +296,7 @@ function quitarJustificacion(sesion, criterio) {
 export function pausarSesion(idSesion) {
   const sesiones = leerSesiones();
   const sesion = buscarSesion(sesiones, idSesion);
-  if (sesion.estado !== 'abierta') {
-    throw new Error('Solo se puede pausar una sesión abierta');
-  }
-
-  sesion.estado = 'pausada';
+  sesion.estado = estadoDe(sesion).pausar();
   escribirSesiones(sesiones);
   if (almacenamiento.getItem(CLAVE_ACTIVA) === idSesion) {
     almacenamiento.removeItem(CLAVE_ACTIVA);
@@ -279,30 +311,31 @@ export function pausarSesion(idSesion) {
 export function retomarSesion(idSesion) {
   const sesiones = leerSesiones();
   const sesion = buscarSesion(sesiones, idSesion);
-  if (sesion.estado === 'cerrada') {
-    throw new Error('Una sesión cerrada no se puede retomar (RN4)');
-  }
-
-  sesion.estado = 'abierta';
+  sesion.estado = estadoDe(sesion).retomar();
   guardarComoActiva(sesiones, sesion.id);
   return copiar(sesion);
 }
 
-// Guarda el veredicto ya calculado por el motor y vuelve inmutable la sesión.
-export function cerrarSesion(idSesion, { peh, criteriosFallidos }) {
+// Cierra la sesión y la vuelve inmutable (RN4). El veredicto lo calcula aquí
+// el motor con las marcas guardadas (RN1): el almacén ya no confía en el que
+// le entregue la pantalla. Si se informa uno (`veredictoEsperado`), tiene que
+// coincidir; si no, es un error de programación y no se guarda nada.
+export function cerrarSesion(idSesion, veredictoEsperado) {
   const sesiones = leerSesiones();
   const sesion = buscarSesion(sesiones, idSesion);
-  if (sesion.estado === 'cerrada') {
-    throw new Error('La sesión ya está cerrada (RN4)');
-  }
-  if (CRITERIOS.some((c) => sesion.marcas[c] !== 1 && sesion.marcas[c] !== 0)) {
+  const siguiente = estadoDe(sesion).cerrar(); // RN4: primero el estado
+  const veredicto = calcularVeredicto(sesion.marcas);
+  if (!veredicto.completo) {
     throw new Error('No se puede cerrar: falta evaluar algún criterio (RN3)');
   }
+  if (veredictoEsperado && !coincideVeredicto(veredictoEsperado, veredicto)) {
+    throw new Error('El veredicto informado no coincide con las marcas guardadas (RN1)');
+  }
 
-  sesion.estado = 'cerrada';
+  sesion.estado = siguiente;
   sesion.fechaCierre = fechaHoraLocal();
-  sesion.peh = peh;
-  sesion.criteriosFallidos = [...criteriosFallidos];
+  sesion.peh = veredicto.peh;
+  sesion.criteriosFallidos = [...veredicto.fallidos];
   escribirSesiones(sesiones);
 
   if (almacenamiento.getItem(CLAVE_ACTIVA) === idSesion) {
@@ -315,13 +348,31 @@ export function cerrarSesion(idSesion, { peh, criteriosFallidos }) {
 // Una sesión cerrada nunca se descarta (RN4).
 export function descartarSesion(idSesion) {
   const sesiones = leerSesiones();
-  const sesion = buscarSesion(sesiones, idSesion);
-  if (sesion.estado === 'cerrada') {
-    throw new Error('Una sesión cerrada no se puede descartar (RN4)');
-  }
+  estadoDe(buscarSesion(sesiones, idSesion)).descartar();
   escribirSesiones(sesiones.filter((s) => s.id !== idSesion));
   if (almacenamiento.getItem(CLAVE_ACTIVA) === idSesion) {
     almacenamiento.removeItem(CLAVE_ACTIVA);
+  }
+}
+
+function coincideVeredicto(esperado, calculado) {
+  const fallidos = esperado.criteriosFallidos ?? [];
+  return (
+    esperado.peh === calculado.peh &&
+    fallidos.length === calculado.fallidos.length &&
+    fallidos.every((criterio) => calculado.fallidos.includes(criterio))
+  );
+}
+
+// Espera a que todo lo escrito quede guardado de verdad en el dispositivo.
+// Con IndexedDB la escritura termina después de que la función vuelve; con
+// localStorage o en las pruebas ya terminó. Si falló, lanza
+// ErrorAlmacenamiento y el adaptador ya devolvió los datos a como estaban.
+export async function confirmarGuardado() {
+  try {
+    await almacenamiento.confirmarEscrituras?.();
+  } catch (error) {
+    throw error instanceof ErrorAlmacenamiento ? error : new ErrorAlmacenamiento(error);
   }
 }
 

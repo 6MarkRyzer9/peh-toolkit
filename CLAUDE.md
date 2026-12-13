@@ -14,14 +14,15 @@ App web (MVP) que asiste a quien evalúa una defensa oral o una entrevista técn
 2. **Regla conjuntiva.** PEH vale 1 solo si los cuatro criterios valen 1. Sin promedios ni puntajes parciales (RN1).
 3. **«Sin evaluar» no es 0.** Mientras un criterio no tenga valor, no se calcula el veredicto y «Cerrar sesión» queda deshabilitado, indicando cuál falta (RN3).
 4. **Sesión cerrada, sesión inmutable.** Las marcas se corrigen solo mientras la sesión está abierta (RN4).
-5. **Identificación mínima.** El evaluado se identifica solo con un código alfanumérico; nunca nombre, RUT ni contacto (RN5, RNF-11).
-6. **Todo local y sin internet.** Los datos viven en el navegador; ninguna llamada de red durante una sesión (RNF-04, RNF-08).
+5. **Identificación mínima.** El evaluado se identifica solo con un código alfanumérico; nunca nombre, RUT ni contacto (RN5, RNF-11). Desde la 1.1.0 (ampliación de alcance, RF-14), la sesión puede guardar el texto de su respuesta: RN5 se aplica también a ese texto, que no se guarda si parece contener un RUT, un correo o un teléfono. Nunca se guardan la foto ni el audio.
+6. **Todo local y sin internet.** Los datos viven en el navegador; ninguna llamada de red durante una sesión (RNF-04, RNF-08). Única excepción aprobada: el dictado de RF-14 usa la Web Speech API del navegador, que en Chrome y Edge transcribe en los servidores del fabricante; la interfaz lo advierte. El OCR se sirve solo desde el propio sitio (`vendor/tesseract/`), nunca desde un CDN.
 7. **Licencia MIT con atribución.** Archivo `LICENSE` (MIT). El `README.md` y la pantalla «Acerca de» citan a Fabrizzio Fatoruzzo como autor del marco teórico y del protocolo original (RNF-05). Esto lo pidió el cliente como condición.
-8. **Fuera de alcance:** detección de IA o plagio, cuentas y login, integración con LMS, audio, video, biometría e Índice de Dependencia.
+8. **Fuera de alcance:** detección de IA o plagio, cuentas y login, integración con LMS, guardar audio o video, biometría e Índice de Dependencia. La respuesta oral se transcribe a texto (RF-14), pero el audio no se graba ni se guarda.
 
 ## Tecnología
 - HTML, CSS y JavaScript con módulos ES. Sin framework ni paso de build.
-- Datos en `localStorage`, siempre a través de `js/almacen.js` (para poder cambiar a IndexedDB sin tocar el resto).
+- Datos en IndexedDB (respaldo: `localStorage`, luego memoria), siempre a través de `js/almacen.js`. La implementación la elige `js/almacenamiento/elegir.js` al abrir la app; `almacen.js` solo conoce la interfaz getItem/setItem/removeItem. Antes de mostrar algo como guardado de forma definitiva (el cierre), esperar `confirmarGuardado()`.
+- Patrones con propósito, no decorativos: State (`estados-sesion.js`), Adapter y Singleton (`almacenamiento/`), Facade (`servicio-evaluacion.js`) y Strategy (`FORMATOS_EXPORTACION`). Las pantallas cierran y calculan el veredicto solo a través de la fachada.
 - PWA: `manifest.webmanifest` y `service-worker.js` para funcionar sin internet.
 - Pruebas con `node --test` (Node 18 o superior), sin dependencias. Por eso `js/motor.js` no toca el DOM.
 - Publicación en GitHub Pages desde la rama `main`.
@@ -35,6 +36,10 @@ peh-toolkit/
 │   ├── app.js            navegación entre pantallas
 │   ├── motor.js          cálculo del veredicto (función pura)
 │   ├── almacen.js        guardar y leer sesiones
+│   ├── almacenamiento/   IndexedDB (adaptador con caché, conexión única), memoria y elección
+│   ├── estados-sesion.js ciclo de vida de la sesión (patrón State)
+│   ├── servicio-evaluacion.js  veredicto y cierre para las pantallas (patrón Facade)
+│   ├── privacidad.js     detecta RUT, teléfonos y correos (RN5)
 │   ├── banco.js          cargar preguntas, micro-guías y catálogo de justificaciones
 │   ├── exportar.js       CSV y JSON
 │   ├── fechas.js         hora local con su desfase (función pura)
@@ -46,7 +51,9 @@ peh-toolkit/
 ├── data/microguias.json  condiciones de 1 y 0 por criterio
 ├── data/justificaciones.json  causas de un 0 por criterio (catálogo con versión)
 ├── iconos/               icono.svg (PWA y pestaña) y apple-touch-icon.png (iPhone)
-├── tests/                motor, almacen, exportar, banco, fisica, fechas y codigo (*.test.js)
+├── tests/                *.test.js (node --test), incluidos estados, almacenamiento y privacidad
+├── scripts/              smoke.mjs, mutantes.mjs y verificar-navegador.py
+├── deploy/nginx.conf     Nginx del contenedor (Dockerfile, compose.yaml)
 ├── manifest.webmanifest
 ├── service-worker.js
 ├── docs/                 ERS y plan (no se publican en la app)

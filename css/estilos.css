@@ -1,49 +1,232 @@
-/* PEH Toolkit — estilos base, móvil primero (desde 360 px, RNF-10). */
+/* PEH Toolkit — estilos, móvil primero (desde 360 px, RNF-10).
+   Sistema visual v1.1: superficies translúcidas (Liquid Glass) sobre un fondo
+   frío, tinta oscura en vez de negro, un solo azul de acción por pantalla y
+   color semántico solo donde informa (contexto, criterio, veredicto).
+   Ritmo de espaciado en múltiplos de 8 px (4 px como medio paso).
+   Contraste WCAG AA verificado para cada par de texto y fondo de abajo. */
 
 :root {
-  --fondo: #e8ecf1;
-  --superficie: #f2f5f9;
-  --texto: #2b3440;
-  --texto-suave: #5c6977;
-  --acento: #3b6ea5;
-  --cumple: #2f7d4f;
-  --no-cumple: #b3423a;
-  --sombra-clara: #ffffff;
-  --sombra-oscura: #c9d1dc;
+  /* Fondo y superficies */
+  --fondo-arriba: #f4f7fb;
+  --fondo-abajo: #ebf1f8;
+  --superficie: rgba(255, 255, 255, 0.82);
+  --superficie-solida: #fbfcfe;
+  --superficie-hundida: rgba(241, 245, 249, 0.9);
+  --borde: rgba(148, 163, 184, 0.25);
+  --borde-fuerte: rgba(100, 116, 139, 0.45);
+  --separador: rgba(148, 163, 184, 0.3);
+
+  /* Texto: tinta 16,6:1 sobre el fondo; pizarra 6,7:1 a 7,4:1 */
+  --texto: #0f172a;
+  --texto-suave: #475569;
+
+  /* Acción principal: blanco sobre #2563EB = 5,2:1; sobre #1D4ED8 = 6,7:1 */
+  --acento: #2563eb;
+  --acento-hover: #1d4ed8;
+  --acento-tinte: #eff6ff;
+  --acento-tinta: #1e40af;
+  --anillo-foco: #2563eb;
+
+  /* Semántico: tinte de fondo, borde y texto (texto ≥ 4,5:1 sobre su tinte) */
+  --cumple: #047857;
+  --cumple-tinte: #ecfdf5;
+  --cumple-borde: #10b981;
+  --no-cumple: #b91c1c;
+  --no-cumple-solido: #dc2626;
+  --no-cumple-tinte: #fef2f2;
+  --no-cumple-borde: #ef4444;
+  --no-evaluable: #92400e;
+  --no-evaluable-tinte: #fffbeb;
+  --no-evaluable-borde: #f59e0b;
+
+  /* Contextos de evaluación */
+  --aula-tinte: #f0f9ff;
+  --aula-borde: #0ea5e9;
+  --catedra-tinte: #eef2ff;
+  --catedra-borde: #6366f1;
+  --rrhh-tinte: #f5f3ff;
+  --rrhh-borde: #8b5cf6;
+
+  /* Sombras suaves con el tono de la tinta, nunca negro puro */
+  --sombra-reposo: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --sombra-boton: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --sombra-hundida: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+
+  /* Compatibilidad: reglas antiguas que aún nombran estas variables */
+  --sombra-clara: rgba(255, 255, 255, 0.9);
+  --sombra-oscura: rgba(148, 163, 184, 0.3);
+
   --radio: 16px;
+  --radio-chico: 12px;
+  /* Variables que el tema oscuro redefine */
+  --acento-texto: #2563eb;
+  --cumple-solido: #047857;
+  --deshabilitado-fondo: #eef2f7;
+  --deshabilitado-texto: #64748b;
+  --hover-suave: rgba(255, 255, 255, 0.6);
+  --brillo-color: rgba(255, 255, 255, 0.65);
+  --sombra-tactil-cerca: rgba(15, 23, 42, 0.06);
+  --sombra-tactil-lejos: rgba(15, 23, 42, 0.05);
+  --relieve: rgba(255, 255, 255, 0);
+
+  color-scheme: light;
+  --resorte: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --suave: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Tema oscuro (js/tema.js): grafito neutro, sin tinte azul. Fondo #121214,
+   tarjetas #1E1E22 con borde #2E2E34, texto #F4F4F5 y secundario #A1A1AA.
+   El relieve sale de un filo de luz arriba (inset) y sombras negras más
+   hondas: en oscuro, una sombra tenue no se ve.
+   Contraste WCAG AA medido para cada par de texto y fondo:
+   texto 17,0:1 sobre el fondo y 15,3:1 sobre la tarjeta · secundario 6,6:1
+   sobre la tarjeta · acento #93C5FD 9,3:1 · verde 8,8:1, rojo 7,7:1 y ámbar
+   9,0:1 sobre sus tintes · blanco sobre el azul de acción 5,2:1 y sobre las
+   marcas 1 y 0, 5,5:1 y 4,8:1 · anillo de foco 7,1:1 sobre el fondo · borde
+   de los campos 3,5:1. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --fondo-arriba: #121214;
+  --fondo-abajo: #161618;
+  --superficie: rgba(30, 30, 34, 0.92);
+  --superficie-solida: #18181b;
+  --superficie-hundida: #141416;
+  --borde: #2e2e34;
+  /* Borde de campos y botones de marca: 3,5:1 sobre la tarjeta (WCAG 1.4.11). */
+  --borde-fuerte: #71717a;
+  --separador: #2e2e34;
+
+  --texto: #f4f4f5;
+  --texto-suave: #a1a1aa;
+
+  /* El relleno de la acción principal no cambia (blanco 5,2:1); el texto
+     de acento sí, porque el azul oscuro no se lee sobre fondo oscuro. */
+  --acento-texto: #93c5fd;
+  --acento-tinte: rgba(59, 130, 246, 0.16);
+  --acento-tinta: #bfdbfe;
+  --anillo-foco: #60a5fa;
+
+  --cumple: #6ee7b7;
+  --cumple-tinte: rgba(16, 185, 129, 0.14);
+  --cumple-borde: #10b981;
+  --no-cumple: #fca5a5;
+  --no-cumple-tinte: rgba(239, 68, 68, 0.14);
+  --no-cumple-borde: #ef4444;
+  --no-evaluable: #fcd34d;
+  --no-evaluable-tinte: rgba(245, 158, 11, 0.14);
+  --no-evaluable-borde: #f59e0b;
+
+  --aula-tinte: rgba(14, 165, 233, 0.14);
+  --aula-borde: #38bdf8;
+  --catedra-tinte: rgba(99, 102, 241, 0.18);
+  --catedra-borde: #818cf8;
+  --rrhh-tinte: rgba(139, 92, 246, 0.18);
+  --rrhh-borde: #a78bfa;
+
+  /* Relieve: filo de luz arriba y sombra negra abajo. */
+  --relieve: rgba(255, 255, 255, 0.05);
+  --sombra-reposo: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+  --sombra-boton: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.55);
+  --sombra-hundida: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  --sombra-tactil-cerca: rgba(0, 0, 0, 0.55);
+  --sombra-tactil-lejos: rgba(0, 0, 0, 0.4);
+
+  --deshabilitado-fondo: #232327;
+  --deshabilitado-texto: #a1a1aa;
+  --hover-suave: rgba(255, 255, 255, 0.06);
+  --brillo-color: rgba(255, 255, 255, 0.12);
+}
+
+/* En oscuro, el hover de los botones secundarios aclara la superficie y el
+   borde, para que se note sobre el grafito. */
+@media (hover: hover) {
+  [data-theme="dark"] button:hover:not(:disabled) {
+    border-color: #8a8a94;
+  }
+
+  [data-theme="dark"] .opcion:hover {
+    border-color: #8a8a94;
+  }
 }
 
 * {
   box-sizing: border-box;
 }
 
+/* El color de abajo llena también lo que queda bajo una página corta. */
+html {
+  background: var(--fondo-abajo);
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--fondo);
+  font-size: 1rem;
+  line-height: 1.5;
+  background: linear-gradient(180deg, var(--fondo-arriba) 0%, var(--fondo-abajo) 100%);
   color: var(--texto);
   min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
 }
 
 .pantalla {
   max-width: 480px;
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 8px 16px 48px;
+}
+
+/* Cabecera común con el interruptor de tema, alineada con la columna. */
+.cabecera {
+  display: flex;
+  justify-content: flex-end;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px 16px 0;
+}
+
+/* Botón de tema: compacto, de al menos 44 px (RNF-13). Dice la acción que
+   hace: «Modo oscuro» con el tema claro, «Modo claro» con el oscuro. */
+.boton-tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+}
+
+.icono-tema::before {
+  content: "☾";
+  content: "☾" / "";
+  font-size: 1.125rem;
+  line-height: 1;
+}
+
+/* El ícono acompaña a la acción: ☾ para pasar a oscuro, ☀ para volver al claro. */
+[data-theme="dark"] .icono-tema::before {
+  content: "☀";
+  content: "☀" / "";
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
   margin: 0 0 4px;
 }
 
 .subtitulo {
   color: var(--texto-suave);
   margin: 0 0 24px;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .campo {
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .campo > label,
@@ -53,41 +236,82 @@ h1 {
   margin-bottom: 8px;
 }
 
-/* Tarjetas con relieve suave (base visual Neumorphism del prototipo). */
+/* Tarjetas de vidrio: fondo translúcido, borde luminoso y desenfoque. */
 .tarjeta {
   background: var(--superficie);
+  border: 1px solid var(--borde);
   border-radius: var(--radio);
-  box-shadow: 6px 6px 12px var(--sombra-oscura), -6px -6px 12px var(--sombra-clara);
+  box-shadow: var(--sombra-reposo);
   padding: 16px;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
 }
 
 /* Opciones de contexto: botones de radio grandes (mínimo 44×44 px, RNF-13). */
 .opciones-contexto {
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 
 .opcion {
+  --tinte-contexto: var(--acento-tinte);
+  --borde-contexto: var(--acento);
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   min-height: 56px;
   padding: 8px 16px;
+  font-weight: 500;
   background: var(--superficie);
+  border: 1px solid var(--borde);
   border-radius: var(--radio);
-  box-shadow: 4px 4px 8px var(--sombra-oscura), -4px -4px 8px var(--sombra-clara);
+  box-shadow: var(--sombra-boton);
   cursor: pointer;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+
+.opcion:has(input[value="aula"]) {
+  --tinte-contexto: var(--aula-tinte);
+  --borde-contexto: var(--aula-borde);
+}
+
+.opcion:has(input[value="catedra"]) {
+  --tinte-contexto: var(--catedra-tinte);
+  --borde-contexto: var(--catedra-borde);
+}
+
+.opcion:has(input[value="rrhh"]) {
+  --tinte-contexto: var(--rrhh-tinte);
+  --borde-contexto: var(--rrhh-borde);
 }
 
 .opcion input {
   width: 20px;
   height: 20px;
-  accent-color: var(--acento);
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--borde-contexto);
 }
 
+/* El contexto elegido se tiñe y gana un borde de su color; el radio marcado
+   y el peso del texto lo dicen también sin color (RNF-14). */
 .opcion:has(input:checked) {
-  box-shadow: inset 4px 4px 8px var(--sombra-oscura), inset -4px -4px 8px var(--sombra-clara);
-  outline: 2px solid var(--acento);
+  background: var(--tinte-contexto);
+  border-color: var(--borde-contexto);
+  box-shadow: 0 0 0 1px var(--borde-contexto), var(--sombra-boton);
+  font-weight: 600;
+  outline: none;
+}
+
+@media (hover: hover) {
+  .opcion:hover {
+    border-color: var(--borde-fuerte);
+  }
+
+  .opcion:has(input:checked):hover {
+    border-color: var(--borde-contexto);
+  }
 }
 
 input[type="text"],
@@ -95,14 +319,30 @@ input[type="date"],
 select {
   width: 100%;
   min-height: 48px;
-  padding: 8px 14px;
-  font-size: 1.1rem;
+  padding: 8px 16px;
+  font-size: 1.0625rem;
   font-family: inherit;
   color: var(--texto);
-  background: var(--superficie);
-  border: none;
-  border-radius: var(--radio);
-  box-shadow: inset 4px 4px 8px var(--sombra-oscura), inset -4px -4px 8px var(--sombra-clara);
+  background: var(--superficie-solida);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-chico);
+  box-shadow: var(--sombra-hundida);
+}
+
+/* El código del evaluado se escribe en monoespaciada, como se lee después. */
+#codigo-evaluado {
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+@media (hover: hover) {
+  input[type="text"]:hover,
+  input[type="date"]:hover,
+  select:hover,
+  textarea:hover {
+    border-color: var(--texto-suave);
+  }
 }
 
 input[type="text"]:focus-visible,
@@ -110,44 +350,92 @@ input[type="date"]:focus-visible,
 select:focus-visible,
 .opcion:has(input:focus-visible),
 button:focus-visible {
-  outline: 3px solid var(--acento);
+  outline: 3px solid var(--anillo-foco);
   outline-offset: 2px;
+}
+
+input[type="text"]:focus-visible,
+input[type="date"]:focus-visible,
+select:focus-visible {
+  border-color: var(--acento);
 }
 
 .ayuda {
   color: var(--texto-suave);
-  font-size: 0.85rem;
-  margin: 6px 0 0;
+  font-size: 0.875rem;
+  margin: 8px 0 0;
 }
 
+/* Botón por omisión: secundario de vidrio con texto de acento (5,0:1). El
+   azul sólido queda para la acción principal de cada pantalla. */
 button {
   min-height: 48px;
   min-width: 44px;
-  padding: 10px 20px;
-  font-size: 1.05rem;
+  padding: 8px 16px;
+  font-family: inherit;
+  font-size: 1rem;
   font-weight: 600;
-  border: none;
-  border-radius: var(--radio);
+  line-height: 1.25;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
   cursor: pointer;
-  background: var(--acento);
-  color: #fff;
-  box-shadow: 4px 4px 8px var(--sombra-oscura), -4px -4px 8px var(--sombra-clara);
+  background: var(--superficie);
+  color: var(--acento-texto);
+  box-shadow: var(--sombra-boton);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
-button:disabled {
-  background: var(--superficie);
-  color: var(--texto-suave);
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    background: var(--acento-tinte);
+    border-color: rgba(37, 99, 235, 0.35);
+  }
+}
+
+/* Acción principal de cada pantalla: «Crear sesión», «Cerrar sesión»,
+   «Usar» en el editor de pregunta y «Nueva sesión». */
+.boton-principal,
+#boton-cerrar,
+#boton-usar {
+  background: var(--acento);
+  border-color: var(--acento);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+
+@media (hover: hover) {
+  .boton-principal:hover:not(:disabled),
+  #boton-cerrar:hover:not(:disabled),
+  #boton-usar:hover:not(:disabled) {
+    background: var(--acento-hover);
+    border-color: var(--acento-hover);
+  }
+}
+
+/* Deshabilitado: plano, sin sombra ni color de acción; el texto sigue
+   legible (#64748B sobre #EEF2F7 = 4,2:1) aunque WCAG no lo exija. */
+button:disabled,
+.boton-principal:disabled,
+#boton-cerrar:disabled,
+#boton-usar:disabled {
+  background: var(--deshabilitado-fondo);
+  border-color: var(--borde);
+  color: var(--deshabilitado-texto);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
 .boton-principal {
   width: 100%;
   margin-top: 8px;
+  min-height: 56px;
+  font-size: 1.0625rem;
 }
 
 .mensaje {
-  margin-top: 20px;
-  padding: 14px 16px;
+  margin-top: 24px;
+  padding: 16px;
 }
 
 /* Código del evaluado (puntos 2.4 y 2.5 del cliente). En «Crear sesión», el
@@ -156,7 +444,7 @@ button:disabled {
 
 .codigo-entrada {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .codigo-entrada input {
@@ -176,17 +464,28 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
 }
 
-/* Letra monoespaciada y separada, para leerlo o dictarlo sin confusiones. */
+/* Cápsula del código: monoespaciada, separada y tintada, para leerla o
+   dictarla de un vistazo (#1E40AF sobre #EFF6FF = 8,0:1). */
 .codigo-valor {
-  display: block;
-  margin-top: 4px;
-  font-family: ui-monospace, Consolas, monospace;
-  font-size: 1.6rem;
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 16px;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
+  font-size: 1.625rem;
   font-weight: 700;
+  line-height: 1.3;
   letter-spacing: 0.12em;
+  color: var(--acento-tinta);
+  background: var(--acento-tinte);
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  border-radius: var(--radio-chico);
+}
+
+.codigo-valor:empty {
+  display: none;
 }
 
 /* Pantalla de sesión */
@@ -199,63 +498,103 @@ button:disabled {
 .pregunta-tipo,
 .codigo-etiqueta {
   display: block;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--texto-suave);
 }
 
 .pregunta-texto {
-  margin: 8px 0 12px;
-  font-size: 1.05rem;
+  margin: 8px 0 16px;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.45;
 }
 
-/* Marco de la pregunta (punto 2.3): bajo el texto, con la misma etiqueta que
-   el tipo y en negrita, para que no se olvide decirlo. */
+/* Marco de la pregunta (punto 2.3): bajo el texto, en negrita y con su
+   etiqueta como cápsula tintada, para que no se olvide decirlo. */
 .pregunta-marco {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   font-weight: 600;
+}
+
+.pregunta-marco .pregunta-tipo {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  color: var(--acento-tinta);
+  background: var(--acento-tinte);
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  border-radius: 999px;
+}
+
+.pregunta-marco #pregunta-marco-texto {
+  display: block;
 }
 
 .pregunta-acciones {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .boton-suave {
   background: var(--superficie);
-  color: var(--acento);
+  color: var(--acento-texto);
 }
 
 textarea {
   width: 100%;
-  padding: 10px 14px;
-  margin-bottom: 12px;
+  padding: 8px 16px;
+  margin-bottom: 16px;
   font: inherit;
+  line-height: 1.5;
   color: var(--texto);
-  background: var(--superficie);
-  border: none;
-  border-radius: var(--radio);
-  box-shadow: inset 4px 4px 8px var(--sombra-oscura), inset -4px -4px 8px var(--sombra-clara);
+  background: var(--superficie-solida);
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio-chico);
+  box-shadow: var(--sombra-hundida);
   resize: vertical;
 }
 
 textarea:focus-visible {
-  outline: 3px solid var(--acento);
+  outline: 3px solid var(--anillo-foco);
   outline-offset: 2px;
+  border-color: var(--acento);
 }
 
+/* Criterio C1–C4: la tarjeta toma el color de su marca. Verde = cumple,
+   rojo = no cumple, ámbar = no evaluable; el texto «cumple», «no cumple» o
+   la causa elegida lo dicen también sin color (RNF-14). */
 .criterio {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
+  border-left: 4px solid var(--borde);
+}
+
+.criterio:has(.boton-marca[data-valor="1"][aria-pressed="true"]) {
+  background: var(--cumple-tinte);
+  border-color: rgba(16, 185, 129, 0.45);
+  border-left-color: var(--cumple-borde);
+}
+
+.criterio:has(.boton-marca[data-valor="0"][aria-pressed="true"]) {
+  background: var(--no-cumple-tinte);
+  border-color: rgba(239, 68, 68, 0.4);
+  border-left-color: var(--no-cumple-borde);
+}
+
+.criterio:has([data-familia="noEvaluable"]:not(.oculto) .boton-causa[aria-pressed="true"]) {
+  background: var(--no-evaluable-tinte);
+  border-color: rgba(245, 158, 11, 0.45);
+  border-left-color: var(--no-evaluable-borde);
 }
 
 .criterio-fila {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
 }
 
 .criterio-info {
@@ -264,65 +603,92 @@ textarea:focus-visible {
 }
 
 .criterio-codigo {
+  font-size: 1.125rem;
   font-weight: 700;
 }
 
 .criterio-nombre {
   display: block;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
   color: var(--texto-suave);
 }
 
 .criterio-estado {
-  display: block;
+  display: inline-block;
   margin-top: 4px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--texto-suave);
+}
+
+.criterio:has(.boton-marca[data-valor="1"][aria-pressed="true"]) .criterio-estado {
+  color: var(--cumple);
+}
+
+.criterio:has(.boton-marca[data-valor="0"][aria-pressed="true"]) .criterio-estado {
+  color: var(--no-cumple);
+}
+
+.criterio:has([data-familia="noEvaluable"]:not(.oculto) .boton-causa[aria-pressed="true"]) .criterio-estado {
+  color: var(--no-evaluable);
 }
 
 .botones-marca {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
-/* Botones 1 y 0: mínimo 44×44 px (RNF-13). */
+/* Botones 1 y 0: mínimo 44×44 px (RNF-13). Sin marcar: vidrio con texto de
+   tinta. Marcados: color sólido con texto blanco (1: 5,5:1; 0: 4,8:1). */
 .boton-marca {
   width: 52px;
   min-height: 48px;
-  background: var(--superficie);
+  padding: 8px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  background: var(--superficie-solida);
+  border-color: var(--borde-fuerte);
   color: var(--texto);
 }
 
 .boton-marca[data-valor="1"][aria-pressed="true"] {
-  background: var(--cumple);
+  background: var(--cumple-solido);
+  border-color: var(--cumple-solido);
   color: #fff;
-  box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.2), 0 0 0 3px rgba(16, 185, 129, 0.25);
 }
 
 .boton-marca[data-valor="0"][aria-pressed="true"] {
-  background: var(--no-cumple);
+  background: var(--no-cumple-solido);
+  border-color: var(--no-cumple-solido);
   color: #fff;
-  box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.2), 0 0 0 3px rgba(239, 68, 68, 0.25);
 }
 
 /* Botón «?» de la micro-guía (RF-06), también de al menos 44 px. */
 .boton-guia {
   width: 44px;
   min-height: 48px;
+  padding: 8px;
   font-weight: 700;
 }
 
 .boton-guia[aria-expanded="true"],
 .boton-no-evaluable[aria-expanded="true"] {
-  box-shadow: inset 4px 4px 8px var(--sombra-oscura), inset -4px -4px 8px var(--sombra-clara);
+  background: var(--acento-tinte);
+  border-color: var(--acento);
+  color: var(--acento-tinta);
+  box-shadow: var(--sombra-hundida);
 }
 
 .microguia-panel {
-  margin-top: 10px;
+  margin-top: 16px;
   padding-top: 8px;
-  border-top: 1px solid var(--sombra-oscura);
-  font-size: 0.9rem;
+  border-top: 1px solid var(--separador);
+  font-size: 0.9375rem;
   color: var(--texto-suave);
 }
 
@@ -335,7 +701,7 @@ textarea:focus-visible {
    fila que se toca mide al menos 44 px de alto. */
 .microguia-ampliada {
   margin-top: 4px;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: var(--texto-suave);
 }
 
@@ -343,12 +709,12 @@ textarea:focus-visible {
   min-height: 44px;
   padding: 12px 0;
   font-weight: 600;
-  color: var(--acento);
+  color: var(--acento-texto);
   cursor: pointer;
 }
 
 .microguia-ampliada summary:focus-visible {
-  outline: 3px solid var(--acento);
+  outline: 3px solid var(--anillo-foco);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -359,19 +725,17 @@ textarea:focus-visible {
 
 /* Causa del 0 (punto 2.1 del cliente): lista opcional dentro de la tarjeta
    del criterio, sin tapar nada, con el mismo separador que la micro-guía.
-   Cada causa es un botón de al menos 44 px de alto con el relieve de
-   siempre. La elegida se hunde y se marca con el acento, igual que el
-   contexto elegido en «Crear sesión», y lleva ✓ para no depender del color
-   (RNF-14). */
+   Cada causa es un botón de al menos 44 px de alto. La elegida se tiñe con
+   el acento y lleva ✓ para no depender del color (RNF-14). */
 .causas-panel {
-  margin-top: 10px;
+  margin-top: 16px;
   padding-top: 8px;
-  border-top: 1px solid var(--sombra-oscura);
+  border-top: 1px solid var(--separador);
 }
 
 .causas-titulo {
   margin: 0 0 8px;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--texto-suave);
 }
@@ -384,19 +748,31 @@ textarea:focus-visible {
 .boton-causa {
   width: 100%;
   min-height: 44px;
-  padding: 10px 14px;
+  padding: 8px 16px;
   text-align: left;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 400;
-  line-height: 1.3;
-  background: var(--superficie);
+  line-height: 1.4;
+  background: var(--superficie-solida);
   color: var(--texto);
 }
 
 .boton-causa[aria-pressed="true"] {
   font-weight: 600;
-  box-shadow: inset 4px 4px 8px var(--sombra-oscura), inset -4px -4px 8px var(--sombra-clara);
-  outline: 2px solid var(--acento);
+  background: var(--acento-tinte);
+  border-color: var(--acento);
+  color: var(--acento-tinta);
+  box-shadow: 0 0 0 1px var(--acento);
+  outline: none;
+}
+
+/* La causa elegida dentro de «No evaluable» va en ámbar, como su tarjeta
+   (#92400E sobre #FFFBEB = 6,8:1). */
+[data-familia="noEvaluable"] .boton-causa[aria-pressed="true"] {
+  background: var(--no-evaluable-tinte);
+  border-color: var(--no-evaluable-borde);
+  color: var(--no-evaluable);
+  box-shadow: 0 0 0 1px var(--no-evaluable-borde);
 }
 
 /* El ✓ es solo visual: el lector de pantalla ya anuncia «presionado». */
@@ -407,14 +783,14 @@ textarea:focus-visible {
 
 /* El contorno de foco sigue visible también en la causa elegida. */
 .boton-causa:focus-visible {
-  outline: 3px solid var(--acento);
+  outline: 3px solid var(--anillo-foco);
   outline-offset: 2px;
 }
 
 .causa-detalle {
   display: block;
-  margin-top: 2px;
-  font-size: 0.8rem;
+  margin-top: 4px;
+  font-size: 0.8125rem;
   font-weight: 400;
   color: var(--texto-suave);
 }
@@ -429,7 +805,7 @@ textarea:focus-visible {
 
 .aviso-no-evaluable {
   margin: 8px 0 0;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
 
 .causas-panel .enlace-en-tarjeta {
@@ -443,13 +819,26 @@ textarea:focus-visible {
   flex-direction: column;
   gap: 4px;
   text-align: center;
-  padding: 20px 16px;
+  padding: 24px 16px;
   margin-bottom: 16px;
 }
 
 .veredicto-titulo {
-  font-size: 1.4rem;
+  font-size: 1.5rem;
   font-weight: 700;
+  line-height: 1.25;
+}
+
+.veredicto-aprobado {
+  background: var(--cumple-tinte);
+  border-color: var(--cumple-borde);
+  box-shadow: 0 0 0 1px var(--cumple-borde), var(--sombra-reposo);
+}
+
+.veredicto-rechazado {
+  background: var(--no-cumple-tinte);
+  border-color: var(--no-cumple-borde);
+  box-shadow: 0 0 0 1px var(--no-cumple-borde), var(--sombra-reposo);
 }
 
 .veredicto-aprobado .veredicto-titulo {
@@ -461,25 +850,26 @@ textarea:focus-visible {
 }
 
 .fallido {
-  margin-bottom: 12px;
-  border-left: 6px solid var(--no-cumple);
+  margin-bottom: 8px;
+  background: var(--no-cumple-tinte);
+  border-left: 4px solid var(--no-cumple-borde);
 }
 
 .microguia {
   margin: 8px 0 0;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: var(--texto-suave);
 }
 
 /* Causa elegida al marcar 0 (punto 2.1), entre el título y la micro-guía. */
 .causa-elegida {
   margin: 8px 0 0;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
 }
 
 .acciones-sesion {
   display: flex;
-  gap: 12px;
+  gap: 16px;
   margin-top: 16px;
 }
 
@@ -490,13 +880,26 @@ textarea:focus-visible {
 .enlace-descartar,
 .boton-enlace {
   display: block;
-  margin: 20px auto 0;
+  margin: 16px auto 0;
   background: none;
+  border-color: transparent;
   color: var(--texto-suave);
   text-decoration: underline;
+  text-underline-offset: 3px;
   box-shadow: none;
-  font-weight: 400;
-  font-size: 0.9rem;
+  font-weight: 500;
+  font-size: 0.9375rem;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (hover: hover) {
+  .enlace-descartar:hover:not(:disabled),
+  .boton-enlace:hover:not(:disabled) {
+    background: none;
+    border-color: transparent;
+    color: var(--acento-texto);
+  }
 }
 
 /* Pantalla de historial */
@@ -504,8 +907,8 @@ textarea:focus-visible {
 .filtros {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 
 /* Sin desborde horizontal a 360 px (RNF-10): los campos de fecha tienen un
@@ -518,55 +921,63 @@ textarea:focus-visible {
 
 .filtros label {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .sesion-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  gap: 16px;
+  margin-bottom: 8px;
 }
 
 .sesion-item-detalle {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   color: var(--texto-suave);
   margin-top: 4px;
 }
 
+/* Insignia del veredicto: tinte suave con borde y texto del mismo color
+   (verde 5,2:1, rojo 5,9:1), el número la dice sin color. */
 .insignia {
   flex-shrink: 0;
-  padding: 6px 12px;
-  border-radius: 12px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
   font-weight: 700;
-  font-size: 0.9rem;
-  color: #fff;
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 
 .insignia-1 {
-  background: var(--cumple);
+  background: var(--cumple-tinte);
+  border-color: var(--cumple-borde);
+  color: var(--cumple);
 }
 
 .insignia-0 {
-  background: var(--no-cumple);
+  background: var(--no-cumple-tinte);
+  border-color: var(--no-cumple-borde);
+  color: var(--no-cumple);
 }
 
 /* Sesiones sin cerrar, en pausa o abiertas (pantalla «Crear sesión») */
 
 .titulo-pausadas {
-  font-size: 1.05rem;
-  margin: 28px 0 12px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 32px 0 16px;
 }
 
 .pausada-acciones {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
@@ -579,17 +990,18 @@ textarea:focus-visible {
 /* Pantalla «Acerca de» */
 
 .acerca {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 
 .acerca h2 {
   margin: 0 0 8px;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
 .acerca p {
   margin: 0 0 8px;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
   color: var(--texto-suave);
 }
 
@@ -598,7 +1010,7 @@ textarea:focus-visible {
 }
 
 .acerca a {
-  color: var(--acento);
+  color: var(--acento-texto);
   word-break: break-all;
 }
 
@@ -607,85 +1019,273 @@ textarea:focus-visible {
 
 .campo-tipo,
 .campo-marco {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .campo-tipo label,
 .campo-marco label {
   display: block;
-  margin-bottom: 6px;
-  font-size: 0.9rem;
+  margin-bottom: 8px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
-/* Aviso si falta el marco: como el de «no evaluable», con el color del
-   texto y no con el suave, para que se lea. */
+/* Aviso si falta el marco o si el código parece un dato personal: ámbar,
+   con el texto oscuro (#92400E sobre #FFFBEB = 6,8:1) para que se lea. */
 .aviso-marco {
   margin: 8px 0 0;
-  font-size: 0.9rem;
+  padding: 8px 12px;
+  font-size: 0.9375rem;
+  color: var(--no-evaluable);
+  background: var(--no-evaluable-tinte);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  border-radius: var(--radio-chico);
 }
 
 /* Pantalla «Banco de preguntas» (RF-13) */
 
 .titulo-tarjeta {
   margin: 0 0 8px;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
 .banco-origen {
-  margin: 0 0 12px;
-  font-size: 0.95rem;
+  margin: 0 0 16px;
+  font-size: 0.9375rem;
   color: var(--texto-suave);
 }
 
 .lista-resumen {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .lista-resumen li + li {
-  padding-top: 10px;
-  border-top: 1px solid var(--sombra-oscura);
+  padding-top: 8px;
+  border-top: 1px solid var(--separador);
 }
 
 .resumen-detalle {
   display: block;
-  margin-top: 2px;
-  font-size: 0.85rem;
+  margin-top: 4px;
+  font-size: 0.875rem;
   color: var(--texto-suave);
 }
 
 .acciones-banco {
   display: grid;
-  gap: 12px;
+  gap: 8px;
   margin-top: 16px;
 }
 
 /* Mensajes con lista (importar banco), con el mismo borde que «Falló». */
 .mensaje ul {
   margin: 8px 0 0;
-  padding-left: 20px;
+  padding-left: 24px;
 }
 
 .mensaje-ok {
-  border-left: 6px solid var(--cumple);
+  background: var(--cumple-tinte);
+  border-left: 4px solid var(--cumple-borde);
 }
 
 .mensaje-error {
-  border-left: 6px solid var(--no-cumple);
+  background: var(--no-cumple-tinte);
+  border-left: 4px solid var(--no-cumple-borde);
 }
 
 code {
-  font-family: ui-monospace, Consolas, monospace;
+  font-family: ui-monospace, "SF Mono", Consolas, monospace;
   font-size: 0.9em;
+  padding: 0 4px;
+  background: rgba(148, 163, 184, 0.15);
+  border-radius: 4px;
 }
 
-/* Comportamiento táctil (inspirado en Liquid Glass): js/tactil.js anima con
-   resortes las variables de abajo solo mientras se toca. Si no tienen valor
-   (en reposo), todo se ve exactamente igual que el diseño original. */
+/* Respuesta del evaluado (RF-14): pestañas tipo control segmentado sobre
+   vidrio, un panel por modo y un único campo editable. La pestaña activa usa
+   el tinte del acento (#1E40AF sobre #EFF6FF = 8,0:1) y además su peso, para
+   no depender del color (RNF-14). */
+.respuesta {
+  margin-bottom: 16px;
+}
+
+.pestanas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  background: var(--superficie-hundida);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+}
+
+.pestana {
+  min-height: 44px;
+  padding: 8px 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--texto-suave);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 8px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.pestana[aria-selected="true"] {
+  font-weight: 700;
+  color: var(--acento-tinta);
+  background: var(--superficie-solida);
+  border-color: rgba(37, 99, 235, 0.35);
+  box-shadow: var(--sombra-boton);
+}
+
+@media (hover: hover) {
+  .pestana:hover:not([aria-selected="true"]) {
+    color: var(--texto);
+    background: var(--hover-suave);
+  }
+}
+
+.panel-respuesta {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.panel-respuesta .ayuda {
+  margin: 0;
+}
+
+/* El input de archivo queda accesible al teclado y al lector de pantalla,
+   pero se ve su etiqueta con forma de botón. */
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.boton-archivo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 16px;
+  font-weight: 600;
+  color: var(--acento-texto);
+  background: var(--superficie);
+  border: 1px dashed rgba(37, 99, 235, 0.45);
+  border-radius: var(--radio-chico);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .boton-archivo:hover {
+    background: var(--acento-tinte);
+  }
+}
+
+.panel-respuesta:has(.visualmente-oculto:focus-visible) .boton-archivo {
+  outline: 3px solid var(--anillo-foco);
+  outline-offset: 2px;
+}
+
+.vista-previa {
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  background: var(--superficie-hundida);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-chico);
+}
+
+/* Dictando: rojo sólido con texto blanco (4,8:1); «Detener dictado» lo dice
+   también con palabras. */
+#boton-dictar[aria-pressed="true"] {
+  background: var(--no-cumple-solido);
+  border-color: var(--no-cumple-solido);
+  color: #fff;
+}
+
+.estado-proceso {
+  min-height: 1.5em;
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--acento-tinta);
+}
+
+.estado-proceso:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.etiqueta-respuesta {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+#respuesta-registrada {
+  min-height: 112px;
+  margin-bottom: 0;
+}
+
+#respuesta-registrada[aria-invalid="true"] {
+  border-color: var(--no-evaluable-borde);
+}
+
+.estado-guardado:empty {
+  display: none;
+}
+
+/* En el resultado, el texto conserva sus saltos de línea. */
+.respuesta-cerrada {
+  margin-bottom: 16px;
+}
+
+.respuesta-texto {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pestana {
+    transition:
+      background-color 180ms var(--suave),
+      color 180ms var(--suave),
+      box-shadow 180ms var(--suave);
+  }
+
+  #boton-dictar[aria-pressed="true"] {
+    animation: grabando 1.6s ease-in-out infinite;
+  }
+
+  @keyframes grabando {
+    50% {
+      box-shadow: 0 0 0 6px rgba(220, 38, 38, 0.2);
+    }
+  }
+}
+
+/* Comportamiento táctil (Liquid Glass): js/tactil.js anima con resortes las
+   variables de abajo solo mientras se toca. Si no tienen valor (en reposo),
+   todo se ve exactamente igual que el diseño en reposo. */
 
 /* «isolation» permite dibujar el brillo detrás del texto pero sobre el fondo. */
 .superficie-tactil {
@@ -694,16 +1294,33 @@ code {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* La sombra se acerca al presionar: --profundidad multiplica la sombra
-   original (sin valor = 1 = la misma sombra de .opcion y button). La opción
-   elegida conserva su sombra hundida, que tiene una regla más específica. */
+/* La sombra se acerca al presionar: --profundidad multiplica la sombra de
+   reposo (sin valor = 1 = la misma sombra). Las reglas más específicas de la
+   opción elegida, la acción principal y las marcas 1 y 0 la reemplazan. */
 .opcion.superficie-tactil,
 button.superficie-tactil {
   box-shadow:
-    calc(4px * var(--profundidad, 1)) calc(4px * var(--profundidad, 1))
-      calc(8px * var(--profundidad, 1)) var(--sombra-oscura),
-    calc(-4px * var(--profundidad, 1)) calc(-4px * var(--profundidad, 1))
-      calc(8px * var(--profundidad, 1)) var(--sombra-clara);
+    inset 0 1px 0 var(--relieve),
+    0 calc(1px * var(--profundidad, 1)) calc(2px * var(--profundidad, 1)) var(--sombra-tactil-cerca),
+    0 calc(4px * var(--profundidad, 1)) calc(12px * var(--profundidad, 1)) var(--sombra-tactil-lejos);
+}
+
+.boton-principal.superficie-tactil,
+#boton-cerrar.superficie-tactil,
+#boton-usar.superficie-tactil {
+  box-shadow:
+    0 calc(1px * var(--profundidad, 1)) calc(2px * var(--profundidad, 1)) rgba(15, 23, 42, 0.08),
+    0 calc(4px * var(--profundidad, 1)) calc(12px * var(--profundidad, 1)) rgba(37, 99, 235, 0.25);
+}
+
+.opcion.superficie-tactil:has(input:checked) {
+  box-shadow: 0 0 0 1px var(--borde-contexto), var(--sombra-boton);
+}
+
+button.superficie-tactil:disabled,
+.enlace-descartar.superficie-tactil,
+.boton-enlace.superficie-tactil {
+  box-shadow: none;
 }
 
 /* Brillo especular que sigue el dedo: capa que no recibe toques, detrás del
@@ -716,20 +1333,23 @@ button.superficie-tactil {
   border-radius: inherit;
   background: radial-gradient(
     circle 120px at var(--brillo-x, 50%) var(--brillo-y, 50%),
-    rgba(255, 255, 255, 0.6),
+    var(--brillo-color),
     rgba(255, 255, 255, 0) 70%
   );
   opacity: var(--brillo, 0);
   pointer-events: none;
 }
 
-/* Brillo del borde al elegir un contexto (color de acento); se apaga solo. */
+/* Brillo del borde al elegir un contexto, del color de ese contexto; se
+   apaga solo. */
 .opcion.superficie-tactil::before {
   content: "";
   position: absolute;
   inset: -3px;
   border-radius: calc(var(--radio) + 3px);
-  box-shadow: 0 0 0 2px rgba(59, 110, 165, 0.35), 0 0 16px rgba(59, 110, 165, 0.45);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--borde-contexto) 40%, transparent),
+    0 0 16px color-mix(in srgb, var(--borde-contexto) 45%, transparent);
   opacity: var(--halo, 0);
   pointer-events: none;
 }
@@ -738,6 +1358,70 @@ button.superficie-tactil {
    cierran con un resorte (sin valor = 0 = el contorno original). */
 input.campo-vivo:focus-visible {
   outline-offset: calc(2px + var(--foco, 0) * 1px);
+}
+
+/* Transiciones de color con curva de resorte. Solo color, fondo y borde:
+   la escala, la sombra y el brillo los mueve js/tactil.js con sus resortes,
+   y una transición CSS sobre ellos los retrasaría. Con «reducir movimiento»
+   no hay ninguna (y tactil.js tampoco anima). */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .opcion,
+  .criterio,
+  .veredicto,
+  .codigo-valor,
+  input[type="text"],
+  input[type="date"],
+  select,
+  textarea {
+    transition:
+      background-color 180ms var(--suave),
+      border-color 180ms var(--suave),
+      color 180ms var(--suave);
+  }
+
+  .boton-marca[aria-pressed="true"],
+  .boton-causa[aria-pressed="true"] {
+    animation: marca-elegida 320ms var(--resorte);
+  }
+
+  @keyframes marca-elegida {
+    from {
+      transform: scale(0.92);
+    }
+  }
+}
+
+/* Sin desenfoque disponible: superficies más opacas para mantener el contraste. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --superficie: rgba(255, 255, 255, 0.94);
+  }
+
+  [data-theme="dark"] {
+    --superficie: #1e1e22;
+  }
+}
+
+/* Escritorio y tableta: columna algo más ancha y más aire. */
+@media (min-width: 768px) {
+  .pantalla {
+    max-width: 560px;
+    padding: 16px 24px 64px;
+  }
+
+  .cabecera {
+    max-width: 560px;
+    padding: 24px 24px 0;
+  }
+
+  h1 {
+    font-size: 2rem;
+  }
+
+  .tarjeta {
+    padding: 24px;
+  }
 }
 
 .oculto {

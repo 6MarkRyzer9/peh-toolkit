@@ -3,8 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- CSP también en la página, para el despliegue estático sin Nginx. Todo
+       del propio sitio: el OCR local necesita workers desde blob: y
+       WebAssembly ('wasm-unsafe-eval'); la vista previa de la foto, blob:.
+       Nginx agrega frame-ancestors, que en <meta> no se puede usar. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="theme-color" content="#3b6ea5">
   <title>PEH Toolkit</title>
+  <!-- Fija el tema claro u oscuro antes de pintar (js/tema.js). Script
+       clásico y externo: la CSP no admite scripts en línea. -->
+  <script src="js/tema-inicial.js"></script>
   <link rel="stylesheet" href="css/estilos.css">
   <link rel="manifest" href="manifest.webmanifest">
   <!-- Ícono de la pestaña y, en iPhone, el de la pantalla de inicio
@@ -13,6 +21,16 @@
   <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
 </head>
 <body>
+  <!-- Cabecera común: botón de tema (js/tema.js). Dice la acción que hace
+       («Modo oscuro» o «Modo claro») y js/tema.js lo actualiza al cargar y
+       en cada cambio. -->
+  <header class="cabecera">
+    <button type="button" id="boton-tema" class="boton-tema" aria-label="Cambiar a modo oscuro">
+      <span class="icono-tema" aria-hidden="true"></span>
+      <span class="texto-tema">Modo oscuro</span>
+    </button>
+  </header>
+
   <main class="pantalla">
 
     <!-- Pantalla 1: Crear sesión (RF-01). Parte oculta: app.js decide qué
@@ -62,6 +80,7 @@
             Se genera solo al elegir el contexto, y también puedes escribirlo. Solo letras
             y números (3 a 12 caracteres). Nunca ingreses nombre, RUT ni contacto.
           </p>
+          <p class="ayuda aviso-marco oculto" id="aviso-dato-personal" role="alert"></p>
           <p class="ayuda oculto" id="aviso-codigo-repetido" role="status">
             Aviso: ese código ya se usó en este dispositivo. Sirve si es la misma persona;
             si no, toca «Otro código».
@@ -164,6 +183,42 @@
         </div>
       </div>
 
+      <!-- Respuesta del evaluado (RF-14): tres modos, un solo campo. -->
+      <section class="tarjeta respuesta" aria-labelledby="respuesta-titulo">
+        <h2 class="titulo-tarjeta" id="respuesta-titulo">Respuesta del evaluado</h2>
+        <div class="pestanas" id="pestanas-respuesta" role="tablist" aria-label="Cómo registrar la respuesta">
+          <button type="button" role="tab" class="pestana" id="pestana-escrita" data-modo="escrita" aria-selected="true" aria-controls="panel-escrita">Escrita</button>
+          <button type="button" role="tab" class="pestana" id="pestana-foto" data-modo="foto" aria-selected="false" aria-controls="panel-foto" tabindex="-1">Foto / Escaneo</button>
+          <button type="button" role="tab" class="pestana" id="pestana-voz" data-modo="voz" aria-selected="false" aria-controls="panel-voz" tabindex="-1">Oral / Voz</button>
+        </div>
+
+        <div role="tabpanel" class="panel-respuesta" id="panel-escrita" aria-labelledby="pestana-escrita">
+          <p class="ayuda">Escribe o pega la respuesta en el campo de abajo.</p>
+        </div>
+
+        <div role="tabpanel" class="panel-respuesta oculto" id="panel-foto" aria-labelledby="pestana-foto">
+          <label class="boton-archivo" for="respuesta-imagen">Tomar o elegir foto</label>
+          <input type="file" id="respuesta-imagen" class="visualmente-oculto" accept="image/*" capture="environment">
+          <img id="respuesta-vista-previa" class="vista-previa oculto" alt="Vista previa de la foto elegida">
+          <button type="button" id="boton-extraer-texto" disabled>Extraer texto</button>
+          <p class="ayuda">La foto no se guarda: solo el texto que revises en el campo.</p>
+        </div>
+
+        <div role="tabpanel" class="panel-respuesta oculto" id="panel-voz" aria-labelledby="pestana-voz">
+          <button type="button" id="boton-dictar" aria-pressed="false">Dictar</button>
+          <p class="ayuda">El audio no se graba ni se guarda: solo el texto. Ojo: en Chrome y Edge el navegador envía el audio a su servicio de reconocimiento para transcribirlo, y sin internet no funciona.</p>
+          <p class="ayuda aviso-marco oculto" id="aviso-voz-no-disponible">Este navegador no puede transcribir voz. Escribe la respuesta a mano.</p>
+        </div>
+
+        <p class="estado-proceso" id="estado-respuesta-proceso" role="status" aria-live="polite"></p>
+
+        <label class="etiqueta-respuesta" for="respuesta-registrada">Texto registrado (editable)</label>
+        <textarea id="respuesta-registrada" name="respuesta_registrada" rows="4" maxlength="10000" aria-describedby="aviso-respuesta-pii estado-respuesta-guardado"></textarea>
+        <p class="ayuda aviso-marco oculto" id="aviso-respuesta-pii" role="alert"></p>
+        <p class="ayuda estado-guardado" id="estado-respuesta-guardado" aria-live="polite"></p>
+        <p class="ayuda">Nunca escribas nombre, RUT ni contacto: la app no lo guarda.</p>
+      </section>
+
       <div id="lista-criterios"></div>
 
       <p id="estado-veredicto" class="tarjeta mensaje" role="status"></p>
@@ -214,6 +269,11 @@
 
       <div id="lista-fallidos"></div>
 
+      <div id="resultado-respuesta" class="tarjeta respuesta-cerrada oculto">
+        <h2 class="titulo-tarjeta">Respuesta del evaluado</h2>
+        <p class="respuesta-texto" id="resultado-respuesta-texto"></p>
+      </div>
+
       <p id="resultado-marcas" class="tarjeta mensaje" aria-label="Marcas de la sesión"></p>
 
       <p class="ayuda">Registro cerrado: no se puede modificar.</p>
@@ -223,10 +283,10 @@
       </p>
 
       <div class="acciones-sesion">
-        <button type="button" id="boton-exportar-csv">
+        <button type="button" id="boton-exportar-csv" data-exportar="csv">
           Exportar CSV
         </button>
-        <button type="button" id="boton-exportar-json">
+        <button type="button" id="boton-exportar-json" data-exportar="json">
           Exportar JSON
         </button>
       </div>
@@ -275,8 +335,8 @@
       </p>
 
       <div class="acciones-sesion">
-        <button type="button" id="boton-historial-csv">Exportar CSV</button>
-        <button type="button" id="boton-historial-json">Exportar JSON</button>
+        <button type="button" id="boton-historial-csv" data-exportar="csv">Exportar CSV</button>
+        <button type="button" id="boton-historial-json" data-exportar="json">Exportar JSON</button>
       </div>
 
       <button type="button" id="boton-volver-historial" class="boton-enlace">
@@ -331,6 +391,15 @@
           reidentificar.
         </p>
         <p>
+          La respuesta del evaluado, si se registra, es texto libre de la
+          persona: no se guarda si parece tener un RUT, un correo o un
+          teléfono, pero su contenido puede bastar para reconocerla. Trate
+          como dato personal toda exportación que la lleve. El dictado usa el
+          reconocimiento de voz del navegador, que en Chrome y Edge envía el
+          audio al fabricante para transcribirlo; la app no guarda el audio
+          ni la foto.
+        </p>
+        <p>
           Si el proyecto incorpora cuentas, servidores o sincronización (ERS
           §2.6), los registros pasarán a ser seudonimizados, porque la clave
           residirá en la institución o en la nube. En ese caso corresponderá
@@ -367,6 +436,7 @@
         </p>
       </div>
 
+      <p>Versión <span id="version-app">1.1.0</span></p>
       <button type="button" id="boton-volver-acerca" class="boton-enlace">
         Volver a crear sesión
       </button>

@@ -29,7 +29,9 @@ Las preguntas no ponderan en el veredicto, pero condicionan la validez del juici
 - Micro-guía de cada criterio, pausar y retomar sesiones (la pantalla de inicio lista las que siguen sin cerrar y qué criterios les faltan), y cierre con confirmación.
 - Al marcar 0, la causa se puede elegir con un toque de un catálogo del cliente («Afirmó algo factualmente falso», por ejemplo). Es opcional y no bloquea el cierre; el resultado la muestra y la exportación lleva su código.
 - Si un criterio no se pudo evaluar (no se alcanzó a preguntar, la pregunta no lo permitía o quien evalúa no tiene la competencia para juzgar C3), «No evaluable» lo deja sin evaluar con su causa, en vez de registrar un 0 que no se demostró. La sesión queda pendiente hasta reinterrogar o derivar ese criterio, y la pantalla de inicio muestra la causa al retomarla.
+- Respuesta del evaluado (RF-14): la sesión tiene una sección con tres pestañas, **Escrita**, **Foto / Escaneo** y **Oral / Voz**, que alimentan un único texto editable. La foto se ve en pantalla y su texto se extrae con OCR en español, si el servidor tiene Tesseract.js instalado (ver más abajo). La voz se dicta y se transcribe en español de Chile con la Web Speech API del navegador. No se guarda la foto ni el audio, solo el texto revisado, que no se guarda si parece contener un RUT, un correo o un teléfono. La respuesta nunca influye en el veredicto.
 - Sesiones cerradas inmutables, historial con filtros y exportación a CSV (compatible con Excel) y JSON.
+- Modo claro y modo oscuro (grafito neutro): sigue la preferencia del sistema hasta que se usa el botón de la cabecera, que dice la acción («Modo oscuro» o «Modo claro»), y desde ahí recuerda la elección (solo `light` o `dark`, en `localStorage`). Ambos temas cumplen contraste WCAG AA.
 - Importación de un banco de preguntas propio desde un archivo JSON.
 - Si el navegador no deja guardar, la app avisa y ofrece un respaldo: nunca pierde la sesión.
 - Móvil primero (desde 360 px), botones grandes y atajos de teclado.
@@ -40,6 +42,8 @@ Las preguntas no ponderan en el veredicto, pero condicionan la validez del juici
 En esta versión, los registros son anónimos por diseño: el sistema no contiene tabla de mapeo, cuentas ni servidores, y no almacena la clave que permitiría reidentificar a la persona evaluada. Esa clave (la relación entre código y persona) vive fuera del sistema, en la pauta del evaluador.
 
 Las medidas de protección son la minimización de campos, el almacenamiento exclusivamente local y la custodia externa de la clave. No difunda juntos la exportación y la pauta: su combinación permite reidentificar.
+
+**Respuesta del evaluado (desde la versión 1.1.0, por ampliación de alcance).** El campo `respuesta_registrada` es texto libre de la persona evaluada. La app no lo guarda si detecta un RUT, un correo o un teléfono (RN5 ampliada), pero su contenido o su estilo pueden bastar para reconocer a alguien, sobre todo en «aula escolar», con posibles menores de edad. Trate como dato personal toda exportación que lleve respuestas, y no la difunda junto con la pauta. El dictado usa el reconocimiento de voz del navegador: en Chrome y Edge, el audio viaja al servicio de reconocimiento del fabricante para transcribirse (es la única función que usa la red durante una sesión), y la app no graba ni guarda el audio. Para que no salga nada del dispositivo, use las pestañas «Escrita» o «Foto / Escaneo»: el OCR corre localmente.
 
 Si el proyecto incorpora cuentas, servidores o sincronización (ERS §2.6), los registros pasarán a ser seudonimizados, porque la clave residirá en la institución o en la nube. En ese caso corresponderá cifrado en reposo, gestión de claves, control de acceso y consentimiento.
 
@@ -61,9 +65,10 @@ Cada sesión cerrada se exporta como una fila del CSV o un objeto del JSON, con 
 | `criterios_fallidos` | Criterios marcados con 0. Vacío si el veredicto es 1. | En el CSV, `C3,C4`; en el JSON, la lista `["C3", "C4"]` |
 | `justificaciones` | Causas elegidas para los criterios marcados con 0, en orden de criterio. Son opcionales: un 0 puede no tener causa. Solo viajan los códigos del catálogo, nunca texto libre. | En el CSV, `C1-I02,C3-I01`; en el JSON, la lista `["C1-I02", "C3-I01"]` |
 | `version_catalogo` | Versión del catálogo de justificaciones de donde vienen esos códigos, para saber qué texto tenían. Vacío si no hay justificaciones. | Número entero, por ejemplo `1` |
+| `respuesta_registrada` | Respuesta del evaluado (RF-14): escrita, extraída de una foto o dictada, tal como la revisó el evaluador. Texto libre, opcional, de hasta 10 000 caracteres. Vacío si no se registró o si la sesión es anterior a RF-14. | Texto. En el CSV va entre comillas si tiene `;`, comillas o saltos de línea, y con un apóstrofo delante si empieza con `=`, `+`, `-` o `@`, para que Excel no lo ejecute como fórmula |
 
 - **El intervalo entre `fecha_inicio` y `fecha_cierre` incluye el tiempo en pausa: no mide la duración de la evaluación.**
-- `justificaciones` y `version_catalogo` se agregaron después (punto 2.1 del cliente). En las sesiones sin causas, y en las guardadas con versiones anteriores de la app, van vacías.
+- `justificaciones` y `version_catalogo` se agregaron después (punto 2.1 del cliente), y `respuesta_registrada`, en la versión 1.1.0 (RF-14). En las sesiones sin causas, y en las guardadas con versiones anteriores de la app, van vacías.
 - Las causas de «no evaluable» nunca llegan a la exportación: para cerrar la sesión hay que marcar 1 o 0 en ese criterio, y esa marca reemplaza la causa.
 - Las sesiones guardadas con versiones anteriores de la app tienen sus fechas en UTC, con «Z» (por ejemplo, `2026-11-24T23:00:00.000Z`). Es el mismo instante, escrito de otra forma.
 - Los códigos que genera la app no se repiten dentro de un dispositivo, pero uno escrito a mano puede repetirse (por ejemplo, al volver a evaluar a la misma persona). Para identificar una sesión sin ambigüedad, también al juntar exportaciones de varios dispositivos, se usa `id_sesion`.
@@ -72,11 +77,31 @@ Cada sesión cerrada se exporta como una fila del CSV o un objeto del JSON, con 
 
 ## Tecnología
 
-HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de build. Datos en `localStorage`. PWA para uso sin conexión.
+HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de build. Datos en **IndexedDB** (ERS §3.3.2), con respaldo automático a `localStorage` si el navegador bloquea IndexedDB. PWA para uso sin conexión. Versión actual: **1.1.0** ([versionado semántico](https://semver.org/lang/es/)).
+
+Al abrir la versión 1.1.0 por primera vez, las sesiones guardadas por la 1.0 en `localStorage` se copian solas a IndexedDB. La copia original no se borra.
+
+### Arquitectura, patrones y SOLID
+
+| Patrón (categoría) | Dónde | Problema que resuelve | Principio |
+|---|---|---|---|
+| **State** (comportamiento) | `js/estados-sesion.js` | Las reglas de cada estado (abierta, pausada, cerrada; RN4) estaban repetidas en seis funciones | SRP, OCP |
+| **Adapter** (estructural) | `js/almacenamiento/persistente.js` | IndexedDB es asíncrono; el almacén y las pantallas usan la interfaz síncrona de `localStorage` | DIP, LSP |
+| **Singleton** (creacional) | `abrirBaseDeDatos()` en `js/almacenamiento/indexeddb.js` | Una sola conexión a IndexedDB: dos abiertas bloquean las actualizaciones del esquema | — |
+| **Facade** (estructural) | `js/servicio-evaluacion.js` | Cerrar (CU-07) usa motor, estados, almacén y confirmación del guardado; la pantalla calculaba el veredicto por su cuenta | SRP, DIP |
+| **Strategy** (comportamiento) | `FORMATOS_EXPORTACION` en `js/exportar.js` | Cada formato estaba repetido en dos pantallas; agregar uno obligaba a modificarlas | OCP |
+| **Strategy** (comportamiento) | `IProcesadorRespuesta` en `js/respuesta/procesadores.js`: `TextoStrategy`, `ImagenOcrStrategy` y `VozTranscripcionStrategy` | Tres formas de obtener la respuesta, dos de ellas con APIs del navegador (OCR, voz) que Node no tiene | SRP, OCP, DIP |
+
+Las estrategias de respuesta reciben por el constructor el OCR y la clase de reconocimiento de voz; solo `js/respuesta/navegador.js` toca Tesseract.js y la Web Speech API. Por eso se prueban en Node con dobles, sin cámara ni micrófono, y una modalidad nueva es una clase más con el mismo contrato.
+
+`js/almacenamiento/elegir.js` es el único lugar que conoce las implementaciones concretas (IndexedDB, `localStorage`, memoria). `app.js` le entrega la elegida a `almacen.js` con `usarAlmacenamiento()`: es la raíz de composición (DIP).
+
+Dónde el código aún no cumple: las pantallas (`js/pantallas/*.js`) mezclan presentación con algo de flujo (por ejemplo, `sesion.js` tiene más de 600 líneas), y `almacen.js` todavía guarda sesiones y banco importado en el mismo módulo (SRP).
 
 ## Probar la app
 
-- Versión publicada (GitHub Pages): <https://6markryzer9.github.io/peh-toolkit/>
+- Versión publicada en el servidor de la UAH: _(pendiente: agregar la URL al desplegar)_
+- Respaldo en GitHub Pages: <https://6markryzer9.github.io/peh-toolkit/>
 - En tu computador, desde la carpeta del proyecto, levanta un servidor estático y abre <http://localhost:8000>:
 
 ```bash
@@ -96,15 +121,40 @@ Las sesiones viven solo en ese navegador: si se borran sus datos (o se desinstal
 
 ## Qué no hace
 
-Queda fuera de alcance, por decisión del proyecto: detectar IA o plagio, cuentas y login, integración con plataformas de aprendizaje (LMS), audio, video, biometría y el Índice de Dependencia. Tampoco sincroniza entre dispositivos: para juntar resultados se usan las exportaciones.
+Queda fuera de alcance, por decisión del proyecto: detectar IA o plagio, cuentas y login, integración con plataformas de aprendizaje (LMS), guardar audio o video, biometría y el Índice de Dependencia. La respuesta oral se transcribe a texto (RF-14), pero el audio no se graba ni se guarda. Tampoco sincroniza entre dispositivos: para juntar resultados se usan las exportaciones.
 
-## Pruebas
+## Pruebas y calidad
 
 ```bash
-node --test
+npm test                             # = node --test: 200 pruebas, sin dependencias (Node 18+)
+npm run lint                         # = npx --yes eslint@9 . (igual que el CI; necesita internet la primera vez)
+node scripts/mutantes.mjs            # ¿las pruebas detectan errores? (umbral 90 %)
+python3 scripts/verificar-navegador.py   # en Chromium: 31 comprobaciones (IndexedDB, sin internet, respuesta, tema, tiempos)
 ```
 
-Requiere Node 18 o superior y no usa dependencias. Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), el almacenamiento, la exportación, la validación del banco y del catálogo de justificaciones, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
+Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), la tabla completa de transiciones de estado, el almacenamiento (incluido el disco lleno al cerrar), la detección de RUT, teléfonos y correos, los valores límite del código, la exportación (incluida la protección contra fórmulas), las tres estrategias de respuesta con dobles de OCR y de reconocimiento de voz, la validación del banco y del catálogo de justificaciones, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
+
+Métricas con umbral, revisadas por el pipeline (`.github/workflows/ci.yml`) en cada Pull Request:
+
+| Métrica | Umbral | Valor actual |
+|---|---|---|
+| Complejidad ciclomática por función (`eslint.config.js`) | ≤ 10 | Ninguna función la supera |
+| Cobertura del dominio (líneas y ramas) | ≥ 80 % | 97,0 % y 97,1 % |
+| Puntaje de mutación (17 errores introducidos en las reglas) | ≥ 90 % | 100 % |
+
+La cobertura dice qué líneas se ejecutaron, no si se verificó su resultado. Por eso se miden también las mutaciones: las dos primeras corridas dejaron vivos dos errores que la cobertura no mostraba, y se agregaron las pruebas que los detectan.
+
+## Despliegue
+
+```bash
+cp .env.example .env
+docker compose up -d --build --wait     # Nginx Alpine sin root; corre las pruebas al construir
+node scripts/smoke.mjs                  # prueba de humo
+```
+
+La guía paso a paso para el servidor de la UAH (con Docker o copiando archivos, HTTPS y checklist) está en [docs/despliegue-uah.md](docs/despliegue-uah.md). No hay secretos: `.env.example` solo trae versión y puerto.
+
+**OCR de «Foto / Escaneo».** Tesseract.js se carga solo desde `vendor/tesseract/`, nunca desde un CDN, y no viene incluido. Mientras `vendor/tesseract/disponible.json` diga `"instalado": false`, la pestaña muestra la foto y pide escribir el texto a mano. Para instalarlo, sigue [vendor/tesseract/LEEME.md](vendor/tesseract/LEEME.md). La CSP (en `index.html` y en `deploy/nginx.conf`) solo admite recursos del propio sitio, más `blob:` para la vista previa y el worker del OCR, y `'wasm-unsafe-eval'` para su WebAssembly.
 
 ## Banco de preguntas
 

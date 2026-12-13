@@ -92,44 +92,16 @@ export function validarBanco(datos) {
   const ids = new Set();
   const preguntas = lista.map((pregunta, indice) => {
     const n = `Pregunta ${indice + 1}`;
-    if (typeof pregunta !== 'object' || pregunta === null || Array.isArray(pregunta)) {
+    if (!esObjeto(pregunta)) {
       errores.push(`${n}: debe ser un objeto con id, contexto, tipo, texto y activa.`);
       return null;
     }
-    const { contexto, tipo, activa } = pregunta;
-    const id = typeof pregunta.id === 'string' ? pregunta.id.trim() : '';
-    const texto = typeof pregunta.texto === 'string' ? pregunta.texto.trim() : '';
-    const marco = marcoDe(pregunta);
-
-    if (!id) {
-      errores.push(`${n}: falta el «id».`);
-    } else if (ids.has(id)) {
-      errores.push(`${n}: el id «${id}» está repetido.`);
+    const normalizada = normalizarPregunta(pregunta);
+    for (const problema of problemasDePregunta(pregunta, normalizada, ids)) {
+      errores.push(`${n}: ${problema}`);
     }
-    ids.add(id);
-    if (!CONTEXTOS.includes(contexto)) {
-      errores.push(`${n}: contexto «${String(contexto)}» no válido (usa aula, catedra o rrhh).`);
-    }
-    if (!Object.hasOwn(TIPOS_LIPMAN, tipo)) {
-      errores.push(
-        `${n}: tipo «${String(tipo)}» no válido ` +
-          '(usa proceso, contrafactual, justificacion o clarificacion).',
-      );
-    }
-    if (!texto) {
-      errores.push(`${n}: falta el «texto».`);
-    } else if (texto.length > LARGO_MAXIMO_TEXTO) {
-      errores.push(`${n}: el texto supera los ${LARGO_MAXIMO_TEXTO} caracteres.`);
-    }
-    // Sin marco (o con null) se acepta: se avisa más abajo.
-    if (typeof (pregunta.marco ?? '') !== 'string') {
-      errores.push(`${n}: «marco» debe ser un texto.`);
-    } else if (marco !== null && marco.length > LARGO_MAXIMO_MARCO) {
-      errores.push(`${n}: el marco supera los ${LARGO_MAXIMO_MARCO} caracteres.`);
-    }
-    if (activa !== undefined && typeof activa !== 'boolean') {
-      errores.push(`${n}: «activa» debe ser true o false.`);
-    }
+    ids.add(normalizada.id);
+    const { id, contexto, tipo, texto, marco, activa } = normalizada;
     return { id, contexto, tipo, texto, ...(marco ? { marco } : {}), activa: activa ?? true };
   });
 
@@ -153,6 +125,72 @@ export function validarBanco(datos) {
 
 function rechazo(errores) {
   return { ok: false, errores, avisos: [], preguntas: [] };
+}
+
+// Revisión de una pregunta, campo por campo. Antes era una sola función de
+// complejidad ciclomática 20 (el umbral del proyecto es 10, ver
+// eslint.config.js); dividida, cada regla se lee y se cambia por separado.
+// Los mensajes y su orden no cambiaron.
+function esObjeto(valor) {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+function textoRecortado(valor) {
+  return typeof valor === 'string' ? valor.trim() : '';
+}
+
+function normalizarPregunta(pregunta) {
+  const { contexto, tipo, activa } = pregunta;
+  return {
+    id: textoRecortado(pregunta.id),
+    contexto,
+    tipo,
+    texto: textoRecortado(pregunta.texto),
+    marco: marcoDe(pregunta),
+    activa,
+  };
+}
+
+function problemasDePregunta(original, pregunta, idsVistos) {
+  return [
+    problemaDeId(pregunta.id, idsVistos),
+    CONTEXTOS.includes(pregunta.contexto)
+      ? null
+      : `contexto «${String(pregunta.contexto)}» no válido (usa aula, catedra o rrhh).`,
+    Object.hasOwn(TIPOS_LIPMAN, pregunta.tipo)
+      ? null
+      : `tipo «${String(pregunta.tipo)}» no válido ` +
+        '(usa proceso, contrafactual, justificacion o clarificacion).',
+    problemaDeLargo(pregunta.texto, '«texto»', 'el texto', LARGO_MAXIMO_TEXTO),
+    problemaDeMarco(original.marco, pregunta.marco),
+    pregunta.activa === undefined || typeof pregunta.activa === 'boolean'
+      ? null
+      : '«activa» debe ser true o false.',
+  ].filter(Boolean);
+}
+
+function problemaDeId(id, idsVistos) {
+  if (!id) {
+    return 'falta el «id».';
+  }
+  return idsVistos.has(id) ? `el id «${id}» está repetido.` : null;
+}
+
+function problemaDeLargo(texto, nombre, articulo, maximo) {
+  if (!texto) {
+    return `falta el ${nombre}.`;
+  }
+  return texto.length > maximo ? `${articulo} supera los ${maximo} caracteres.` : null;
+}
+
+// Sin marco (o con null) se acepta: validarBanco lo avisa aparte.
+function problemaDeMarco(original, marco) {
+  if (typeof (original ?? '') !== 'string') {
+    return '«marco» debe ser un texto.';
+  }
+  return marco !== null && marco.length > LARGO_MAXIMO_MARCO
+    ? `el marco supera los ${LARGO_MAXIMO_MARCO} caracteres.`
+    : null;
 }
 
 // Una sola línea con las preguntas activas sin marco, para no llenar el
@@ -236,35 +274,24 @@ export async function cargarJustificaciones() {
 // (C3-I01), un texto y, si quiere, un detalle.
 // Función pura: devuelve los errores encontrados o el catálogo listo.
 export function validarJustificaciones(datos) {
-  const errores = [];
-  if (!Number.isInteger(datos?.version) || datos.version < 1) {
-    errores.push('«version» debe ser un número entero mayor que 0.');
-  }
+  const errores = versionValida(datos?.version)
+    ? []
+    : ['«version» debe ser un número entero mayor que 0.'];
 
   const codigos = new Set();
   for (const criterio of CRITERIOS) {
     for (const [familia, letra] of Object.entries(FAMILIAS)) {
-      const opciones = datos?.criterios?.[criterio]?.[familia];
-      if (!Array.isArray(opciones) || opciones.length === 0) {
+      const opciones = opcionesDe(datos, criterio, familia);
+      if (opciones.length === 0) {
         errores.push(`${criterio}: falta la lista «${familia}» o está vacía.`);
         continue;
       }
-      const forma = new RegExp(`^${criterio}-${letra}\\d{2}$`);
       opciones.forEach((opcion, indice) => {
         const donde = `${criterio}, ${familia}, opción ${indice + 1}`;
-        const { codigo, texto, detalle } = opcion ?? {};
-        if (typeof codigo !== 'string' || !forma.test(codigo)) {
-          errores.push(`${donde}: el código debe tener la forma ${criterio}-${letra}01.`);
-        } else if (codigos.has(codigo)) {
-          errores.push(`${donde}: el código ${codigo} está repetido.`);
+        for (const problema of problemasDeOpcion(opcion ?? {}, criterio, letra, codigos)) {
+          errores.push(`${donde}: ${problema}`);
         }
-        codigos.add(codigo);
-        if (typeof texto !== 'string' || texto.trim() === '') {
-          errores.push(`${donde}: falta el «texto».`);
-        }
-        if (detalle !== undefined && (typeof detalle !== 'string' || detalle.trim() === '')) {
-          errores.push(`${donde}: «detalle» es opcional, pero si está debe tener texto.`);
-        }
+        codigos.add(opcion?.codigo);
       });
     }
   }
@@ -272,6 +299,35 @@ export function validarJustificaciones(datos) {
   return errores.length > 0
     ? { ok: false, errores, catalogo: null }
     : { ok: true, errores: [], catalogo: datos };
+}
+
+function versionValida(version) {
+  return Number.isInteger(version) && version >= 1;
+}
+
+// Las opciones de una familia, o una lista vacía si falta o no es una lista.
+function opcionesDe(datos, criterio, familia) {
+  const opciones = datos?.criterios?.[criterio]?.[familia];
+  return Array.isArray(opciones) ? opciones : [];
+}
+
+// Problemas de una opción del catálogo (separado de validarJustificaciones,
+// que tenía complejidad 12 con el umbral en 10). Mismos mensajes y orden.
+function problemasDeOpcion({ codigo, texto, detalle }, criterio, letra, codigosVistos) {
+  const forma = new RegExp(`^${criterio}-${letra}\\d{2}$`);
+  const problemas = [];
+  if (typeof codigo !== 'string' || !forma.test(codigo)) {
+    problemas.push(`el código debe tener la forma ${criterio}-${letra}01.`);
+  } else if (codigosVistos.has(codigo)) {
+    problemas.push(`el código ${codigo} está repetido.`);
+  }
+  if (typeof texto !== 'string' || texto.trim() === '') {
+    problemas.push('falta el «texto».');
+  }
+  if (detalle !== undefined && (typeof detalle !== 'string' || detalle.trim() === '')) {
+    problemas.push('«detalle» es opcional, pero si está debe tener texto.');
+  }
+  return problemas;
 }
 
 // Texto de una causa a partir de su código. Si el catálogo no cargó o ya no

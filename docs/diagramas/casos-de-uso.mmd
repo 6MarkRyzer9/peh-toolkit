@@ -1,0 +1,29 @@
+flowchart LR
+  E(["👤 Evaluador<br/>docente o RRHH"])
+  A(["👤 Administrador<br/>del banco"])
+  CU01(["CU-01 Crear sesión"])
+  CU02(["CU-02 Ver pregunta sugerida"])
+  CU03(["CU-03 Editar o agregar pregunta"])
+  CU04(["CU-04 Marcar criterio C1–C4"])
+  CU05(["CU-05 Ver micro-guía"])
+  CU06(["CU-06 Pausar y retomar"])
+  CU07(["CU-07 Cerrar sesión"])
+  CU08(["CU-08 Calcular veredicto"])
+  CU09(["CU-09 Diagnosticar criterio fallido"])
+  CU10(["CU-10 Consultar historial"])
+  CU11(["CU-11 Exportar CSV o JSON"])
+  CU12(["CU-12 Administrar banco"])
+  CU13(["CU-13 Registrar respuesta<br/>escrita · foto · voz"])
+  E --- CU01
+  E --- CU02
+  E --- CU04
+  E --- CU06
+  E ---- CU07
+  E ---- CU10
+  E ---- CU11
+  E --- CU13
+  A ---- CU12
+  CU03 -. «extend» .-> CU02
+  CU05 -. «extend» .-> CU04
+  CU07 -. «include» .-> CU08
+  CU09 -. «extend» si PEH = 0 .-> CU08

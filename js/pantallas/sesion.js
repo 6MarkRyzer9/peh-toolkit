@@ -15,17 +15,23 @@
 // La pregunta muestra su marco (punto 2.3) bajo el texto, para decirlo en
 // voz alta. «Editar» y «Agregar» tienen un campo «Marco» que avisa, sin
 // bloquear, si queda vacío: sin marco no se puede resolver C3.
+// La sección «Respuesta del evaluado» (RF-14) vive en pantallas/respuesta.js;
+// aquí solo se abre con la sesión y se guarda antes de pausar o cerrar.
 
-import { CRITERIOS, calcularVeredicto } from '../motor.js';
+import { CRITERIOS } from '../motor.js';
 import {
   guardarMarca,
   guardarJustificacion,
   guardarNoEvaluable,
   causaNoEvaluable,
-  cerrarSesion,
   pausarSesion,
   ErrorAlmacenamiento,
 } from '../almacen.js';
+import {
+  veredictoProvisional,
+  cerrarEvaluacion,
+  respaldoDeCierre,
+} from '../servicio-evaluacion.js';
 import {
   cargarPreguntas,
   cargarMicroguias,
@@ -34,9 +40,9 @@ import {
   TIPOS_LIPMAN,
 } from '../banco.js';
 import { generarJson, descargarArchivo } from '../exportar.js';
-import { fechaHoraLocal } from '../fechas.js';
 import { activarCopiar } from '../codigo.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
+import { iniciarRespuesta, abrirRespuesta, guardarAhora, soltarRespuesta } from './respuesta.js';
 
 export const NOMBRES_CRITERIOS = {
   C1: 'Apropiación del Lenguaje',
@@ -68,6 +74,11 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
   avisarPausa = alPausar;
   avisarCierre = alCerrar;
   construirCriterios();
+  iniciarRespuesta({
+    alCambiar: (actualizada) => {
+      sesion = actualizada;
+    },
+  });
 
   // Opciones del tipo Lipman para «Agregar», tomadas de banco.js para no
   // repetir la lista en el HTML.
@@ -206,6 +217,12 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
     if (!sesion) {
       return;
     }
+    if (!guardarAhora()) {
+      window.alert(
+        'La respuesta del evaluado no está guardada: corrige lo que indica el aviso o bórrala antes de pausar.',
+      );
+      return;
+    }
     try {
       pausarSesion(sesion.id);
     } catch (error) {
@@ -213,6 +230,7 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
       return;
     }
     sesion = null;
+    soltarRespuesta();
     avisarPausa();
   });
 }
@@ -230,6 +248,7 @@ export function abrirSesion(nueva) {
   sesion = nueva;
   eligiendoNoEvaluable.clear();
   pintar();
+  abrirRespuesta(nueva);
   prepararPreguntas();
 }
 
@@ -391,18 +410,28 @@ function cancelarNoEvaluable(criterio) {
   (abrioLaLista.offsetParent ? abrioLaLista : fila.querySelector('.boton-guia')).focus();
 }
 
-// CU-07: pide confirmar, calcula el veredicto con el motor y guarda la
-// sesión como registro inmutable. Solo procede con los cuatro criterios
-// marcados (RN3): antes de eso el botón está deshabilitado.
-// A prueba de doble toque (punto 2.6 a del cliente): si la sesión ya se
-// cerró no hace nada, y el botón se deshabilita apenas se confirma. Además,
-// el almacén rechaza un segundo cierre de la misma sesión (RN4).
-function intentarCerrar() {
-  if (!sesion) {
+// CU-07: pide confirmar y cierra con la fachada de evaluación, que calcula
+// el veredicto, guarda la sesión como registro inmutable y espera a que
+// IndexedDB confirme. Solo procede con los cuatro criterios marcados (RN3):
+// antes de eso el botón está deshabilitado.
+// A prueba de doble toque (punto 2.6 a del cliente): mientras se cierra, o si
+// la sesión ya se cerró, no hace nada, y el botón se deshabilita apenas se
+// confirma. Además, el estado «cerrada» rechaza un segundo cierre (RN4).
+let cerrando = false;
+
+async function intentarCerrar() {
+  if (!sesion || cerrando) {
     return;
   }
-  const resultado = calcularVeredicto(sesion.marcas);
-  if (!resultado.completo) {
+  if (!veredictoProvisional(sesion).completo) {
+    return;
+  }
+  // La respuesta del evaluado se cierra con la sesión (RN4): no se cierra si
+  // quedó sin guardar, por ejemplo porque tiene un RUT (RN5).
+  if (!guardarAhora()) {
+    window.alert(
+      'La respuesta del evaluado no está guardada: corrige lo que indica el aviso o bórrala antes de cerrar.',
+    );
     return;
   }
   const seguro = window.confirm(
@@ -413,29 +442,30 @@ function intentarCerrar() {
   }
   const botonCerrar = document.querySelector('#boton-cerrar');
   botonCerrar.disabled = true;
+  cerrando = true;
   let cerrada;
   try {
-    cerrada = cerrarSesion(sesion.id, {
-      peh: resultado.peh,
-      criteriosFallidos: resultado.fallidos,
-    });
+    cerrada = await cerrarEvaluacion(sesion.id);
   } catch (error) {
     if (!(error instanceof ErrorAlmacenamiento)) {
       throw error;
     }
     // No se pudo guardar: la sesión sigue abierta y se puede volver a intentar.
     botonCerrar.disabled = false;
-    ofrecerRespaldo(error, resultado);
+    ofrecerRespaldo(error);
     return;
+  } finally {
+    cerrando = false;
   }
   sesion = null;
+  soltarRespuesta();
   avisarCierre(cerrada);
 }
 
 // CU-07, flujo 6a: si el cierre no se pudo guardar, la sesión sigue abierta
 // y editable, y se ofrece descargar un respaldo JSON con las marcas y el
 // veredicto para no perder la evaluación.
-function ofrecerRespaldo(error, resultado) {
+function ofrecerRespaldo(error) {
   const respaldar = window.confirm(
     `${error.message} La sesión sigue abierta y no se descartó.\n\n` +
       '¿Descargar ahora un respaldo JSON con las marcas y el veredicto?',
@@ -443,12 +473,7 @@ function ofrecerRespaldo(error, resultado) {
   if (!respaldar) {
     return;
   }
-  const respaldo = {
-    ...sesion,
-    fechaCierre: fechaHoraLocal(),
-    peh: resultado.peh,
-    criteriosFallidos: resultado.fallidos,
-  };
+  const respaldo = respaldoDeCierre(sesion);
   descargarArchivo(
     `peh-respaldo-${sesion.codigoEvaluado}.json`,
     generarJson([respaldo]),
@@ -659,7 +684,7 @@ function pintar() {
     pintarNoEvaluable(fila, criterio, causaN);
   }
 
-  const resultado = calcularVeredicto(sesion.marcas);
+  const resultado = veredictoProvisional(sesion);
   const estado = document.querySelector('#estado-veredicto');
   if (resultado.completo) {
     estado.textContent = 'Los cuatro criterios tienen valor. Puedes cerrar la sesión.';

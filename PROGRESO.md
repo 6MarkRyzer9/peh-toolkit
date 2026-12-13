@@ -1,6 +1,6 @@
 # Progreso del PEH Toolkit
 
-Última actualización: 10 de diciembre de 2026.
+Última actualización: 12 de diciembre de 2026.
 
 ## Hecho
 
@@ -120,6 +120,38 @@
   - El service worker guarda el PNG para funcionar sin internet y pasa a la versión v6.
   - README: cómo instalar la app en Android y en iPhone, el aviso de que borrar los datos del navegador borra las sesiones (cerrar y exportar antes) y una sección «Qué no hace» con lo que queda fuera de alcance.
   - Verificado en el navegador: el PNG carga en 180 × 180, queda en la caché v6 y la consola no muestra errores. Falta verlo en un iPhone real.
+
+- Entrega final (12-12, rama `entrega-final/v1.1.0`), a partir de la auditoría contra la ERS y la pauta del Hito 3:
+  - Datos en IndexedDB, como pide la ERS (§3.3.2), con migración automática desde `localStorage` y respaldo si el navegador bloquea IndexedDB. Las pantallas no cambiaron de interfaz (patrón Adapter, conexión única con Singleton).
+  - El almacén calcula el veredicto al cerrar y rechaza uno que no coincida con las marcas (RN1). Antes guardaba el que le pasaba la pantalla. Las pantallas cierran a través de `js/servicio-evaluacion.js` (Facade), que además espera la confirmación de IndexedDB.
+  - Ciclo de vida de la sesión con el patrón State (`js/estados-sesion.js`); una pausada ya no se puede cerrar sin retomarla.
+  - Formatos de exportación como Strategy: un formato nuevo es una entrada en `FORMATOS_EXPORTACION` y un botón con `data-exportar`.
+  - RN5: un código escrito a mano que es un RUT válido, un teléfono o un correo bloquea «Crear sesión» con un aviso (`js/privacidad.js`).
+  - `validarBanco` y `validarJustificaciones` refactorizadas: superaban la complejidad 10.
+  - Dockerfile con Nginx Alpine sin root, compose, pipeline de CI (lint, cobertura ≥ 80 %, mutación ≥ 90 %, imagen y humo) y guía de despliegue en la UAH (`docs/despliegue-uah.md`).
+  - 158 pruebas en verde (51 nuevas), cobertura del dominio de 96,5 % en líneas, 12 de 12 mutantes detectados. Verificado en Chromium: migración, historia completa en 0,3 s, PEH 1 y 0, recarga, RUT rechazado, CSV, sin internet y consola limpia.
+  - Falta: construir la imagen una vez (el entorno donde se preparó no tenía acceso a Docker Hub), ver la primera corrida del pipeline y desplegar en el servidor de la UAH.
+
+- **13-12-2026 · Respuesta del evaluado (RF-14), ampliación de alcance autorizada por el equipo.**
+  - Sección «Respuesta del evaluado» en la sesión, con tres pestañas (Escrita, Foto / Escaneo y Oral / Voz) que alimentan un único texto editable, `respuesta_registrada`. Se guarda en IndexedDB, queda inmutable al cerrar (RN4), se muestra en el resultado y va como última columna del CSV y como campo del JSON.
+  - Patrón Strategy: contrato `IProcesadorRespuesta` con `TextoStrategy`, `ImagenOcrStrategy` y `VozTranscripcionStrategy` (`js/respuesta/procesadores.js`). Las APIs del navegador están solo en `js/respuesta/navegador.js`.
+  - RN5 ampliada: la respuesta no se guarda si parece tener un RUT, un correo o un teléfono, y la sesión no se pausa ni se cierra con ella a medias. El CSV neutraliza los textos que empiezan con `=`, `+`, `-` o `@` (inyección de fórmulas).
+  - OCR con Tesseract.js servido solo desde `vendor/tesseract/` (no incluido todavía). Dictado con la Web Speech API en `es-CL`, sin grabar audio; en Chrome y Edge el audio va al servicio del fabricante, y la interfaz lo advierte.
+  - CSP en `index.html` y en `deploy/nginx.conf`: `blob:` para la vista previa y el worker, `'wasm-unsafe-eval'` para el OCR, todo del propio sitio.
+  - 186 pruebas en verde (28 nuevas), 16 de 16 mutantes, 28 de 28 comprobaciones en Chromium. Registro del cambio en `docs/cambio-alcance-rf14.md`.
+  - Falta: aprobación formal del cliente (ERS 2.2), instalar Tesseract.js y probar foto y dictado en celulares reales.
+
+- **13-12-2026 · Modo claro y modo oscuro.**
+  - Interruptor «Modo oscuro» en una cabecera común (`aria-pressed`, al menos 44 px, primero en el orden del teclado). `js/tema.js` lo conecta; `js/tema-inicial.js`, script clásico en `<head>`, fija el tema antes de pintar para que no destelle. Ningún script en línea (CSP).
+  - Por omisión sigue `prefers-color-scheme`, también en vivo; la elección del interruptor se guarda en `localStorage` (`pehToolkit:tema`, solo `light` o `dark`, fuera del prefijo `peh.` que se migra a IndexedDB) y gana al sistema.
+  - Tema oscuro con fondo pizarra `#0F172A`, vidrio oscuro y colores semánticos aclarados: contraste AA medido en 17 pares. Colores fijos de las reglas pasados a variables (texto de acento, relleno de la marca 1, deshabilitado).
+  - `package.json` sin dependencias: `npm test` y `npm run lint` (mismo ESLint 9 que el CI). Service worker v9 con los dos archivos nuevos.
+  - 200 pruebas (14 nuevas, con DOM y `localStorage` falsos y el script inicial en un contexto `vm`), 17 de 17 mutantes, 31 de 31 comprobaciones en Chromium.
+
+- **13-12-2026 · Tema oscuro grafito y botón con rótulo dinámico.**
+  - El botón dice la acción: «Modo oscuro» con el tema claro y «Modo claro» con el oscuro; su `aria-label` es «Cambiar a modo …» (contiene el texto visible, WCAG 2.5.3). Se quitó `aria-pressed`: la guía de patrones de ARIA pide que un botón con `aria-pressed` no cambie su etiqueta.
+  - Paleta oscura neutra: fondo `#121214`/`#161618`, tarjetas `#1E1E22`, bordes `#2E2E34`, texto `#F4F4F5` y `#A1A1AA`. Relieve con filo de luz arriba y sombras negras; las sombras del efecto táctil pasaron a variables. Bordes de campos a `#71717A` (3,5:1, WCAG 1.4.11).
+  - 202 pruebas, 17 de 17 mutantes, 31 de 31 comprobaciones en Chromium. `npm run lint` necesita internet para bajar ESLint 9; con ESLint 10 local, sin errores.
 
 ## Pendiente
 

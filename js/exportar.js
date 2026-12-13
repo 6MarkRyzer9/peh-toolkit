@@ -22,6 +22,8 @@ export const COLUMNAS_CSV = [
   // Columnas nuevas: siempre al final, para no mover las anteriores (punto 2.6 b).
   'justificaciones',
   'version_catalogo',
+  // Respuesta del evaluado (RF-14): texto libre, siempre la última columna.
+  'respuesta_registrada',
 ];
 
 // Convierte una sesión del almacén a los campos de exportación (tabla 1 de
@@ -44,13 +46,23 @@ function aRegistro(sesion) {
     // causas, o guardadas antes de esta función, salen vacías.
     justificaciones: CRITERIOS.map((c) => sesion.justificaciones?.[c]).filter(Boolean),
     version_catalogo: sesion.versionCatalogo ?? null,
+    // Las sesiones guardadas antes de RF-14 no la tienen: sale vacía (null).
+    respuesta_registrada: sesion.respuestaRegistrada ?? null,
   };
+}
+
+// Inyección de fórmulas: Excel ejecuta como fórmula un texto que empieza con
+// =, +, -, @, tabulación o retorno de carro. Con un apóstrofo delante se
+// muestra como texto. Importa desde RF-14, la primera columna de texto libre;
+// las demás nunca empiezan así, pero se protegen igual.
+export function neutralizarFormula(texto) {
+  return /^[=+\-@\t\r]/.test(texto) ? `'${texto}` : texto;
 }
 
 // Encierra el valor en comillas solo si contiene separador, comillas o
 // saltos de línea (regla estándar de CSV).
 function escaparCsv(valor) {
-  const texto = String(valor ?? '');
+  const texto = neutralizarFormula(String(valor ?? ''));
   return /[";\n\r]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
 }
 
@@ -67,6 +79,45 @@ export function generarCsv(sesiones) {
 
 export function generarJson(sesiones) {
   return JSON.stringify(sesiones.map(aRegistro), null, 2);
+}
+
+// Formatos de exportación (patrón Strategy, GoF de comportamiento).
+// Problema que resolvía: cada pantalla (resultado e historial) tenía un
+// botón y un bloque de código por formato, con la extensión y el tipo MIME
+// repetidos; agregar uno (por ejemplo, Excel, que pidió el formulario P6)
+// obligaba a modificar las dos pantallas.
+// Solución: cada formato es un objeto con la misma interfaz y las pantallas
+// eligen uno por su nombre. Un formato nuevo es una entrada aquí y un botón
+// con data-exportar="<nombre>" en index.html; las pantallas no cambian (OCP).
+//   Interfaz de cada estrategia: { extension, tipoMime, generar(sesiones) }
+export const FORMATOS_EXPORTACION = Object.freeze({
+  csv: { extension: 'csv', tipoMime: 'text/csv;charset=utf-8', generar: generarCsv },
+  json: { extension: 'json', tipoMime: 'application/json;charset=utf-8', generar: generarJson },
+});
+
+// Arma el archivo con la estrategia elegida. Función pura: se prueba en Node.
+export function prepararExportacion(formato, sesiones, nombreBase) {
+  const estrategia = FORMATOS_EXPORTACION[formato];
+  if (!estrategia) {
+    throw new Error(`Formato de exportación desconocido: ${String(formato)}`);
+  }
+  return {
+    nombre: `${nombreBase}.${estrategia.extension}`,
+    contenido: estrategia.generar(sesiones),
+    tipoMime: estrategia.tipoMime,
+  };
+}
+
+// Conecta cada botón con data-exportar dentro de `contenedor` con su
+// formato. `obtener()` devuelve { sesiones, nombreBase } al momento del clic.
+export function activarBotonesExportar(contenedor, obtener) {
+  for (const boton of contenedor.querySelectorAll('[data-exportar]')) {
+    boton.addEventListener('click', () => {
+      const { sesiones, nombreBase } = obtener();
+      const archivo = prepararExportacion(boton.dataset.exportar, sesiones, nombreBase);
+      descargarArchivo(archivo.nombre, archivo.contenido, archivo.tipoMime);
+    });
+  }
 }
 
 // Descarga el contenido como archivo desde el navegador.
