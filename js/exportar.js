@@ -97,9 +97,7 @@ export const FORMATOS_EXPORTACION = Object.freeze({
 
 // Arma el archivo con la estrategia elegida. Función pura: se prueba en Node.
 export function prepararExportacion(formato, sesiones, nombreBase) {
-  // Object.hasOwn: solo los formatos registrados, no lo que todo objeto
-  // hereda de JavaScript (un botón con data-exportar="toString", por ejemplo).
-  const estrategia = Object.hasOwn(FORMATOS_EXPORTACION, formato) ? FORMATOS_EXPORTACION[formato] : null;
+  const estrategia = FORMATOS_EXPORTACION[formato];
   if (!estrategia) {
     throw new Error(`Formato de exportación desconocido: ${String(formato)}`);
   }

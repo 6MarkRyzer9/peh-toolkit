@@ -11,6 +11,8 @@ service worker ni pantalla:
   7. Sin internet: con la red cortada, la app carga y evalúa.
   8. Latencia de las operaciones del dominio (< 100 ms).
   9. Sin errores en la consola.
+ 11. Modo oscuro: sigue al sistema por omisión, el interruptor alterna y
+     guarda solo 'light' o 'dark', y la elección gana al sistema al recargar.
  10. Respuesta del evaluado (RF-14): las tres pestañas, el guardado en
      IndexedDB, el aviso anti-PII que impide guardar y cerrar, la respuesta
      en el resultado y como última columna del CSV. La voz usa un
@@ -182,6 +184,42 @@ def verificar_respuesta(pagina):
     pagina.wait_for_selector("#pantalla-crear:not(.oculto)")
 
 
+def tema_actual(pagina):
+    return pagina.evaluate(
+        """() => ({
+            tema: document.documentElement.dataset.theme,
+            pulsado: document.querySelector('#boton-tema').getAttribute('aria-pressed'),
+            fondo: getComputedStyle(document.documentElement).backgroundColor,
+            guardado: localStorage.getItem('pehToolkit:tema'),
+        })"""
+    )
+
+
+def verificar_tema(pagina):
+    pagina.emulate_media(color_scheme="dark")
+    pagina.evaluate("() => localStorage.removeItem('pehToolkit:tema')")
+    pagina.reload()
+    pagina.wait_for_selector("#pantalla-crear:not(.oculto)")
+    estado = tema_actual(pagina)
+    comprobar(
+        "tema: sin elección, sigue al sistema (oscuro, fondo pizarra)",
+        estado["tema"] == "dark" and estado["pulsado"] == "true" and estado["fondo"] == "rgb(19, 28, 49)",
+        str(estado),
+    )
+    pagina.click("#boton-tema")
+    estado = tema_actual(pagina)
+    comprobar(
+        "tema: el interruptor pasa a claro y guarda solo «light»",
+        estado["tema"] == "light" and estado["pulsado"] == "false" and estado["guardado"] == "light",
+        str(estado),
+    )
+    pagina.reload()
+    pagina.wait_for_selector("#pantalla-crear:not(.oculto)")
+    comprobar("tema: la elección guardada gana al sistema al recargar", tema_actual(pagina)["tema"] == "light")
+    pagina.evaluate("() => localStorage.removeItem('pehToolkit:tema')")
+    pagina.emulate_media(color_scheme="light")
+
+
 def main():
     with sync_playwright() as p:
         navegador = p.chromium.launch()
@@ -287,6 +325,9 @@ def main():
             f"{segundos:.2f} s",
         )
         contexto.set_offline(False)
+
+        # 11. Modo oscuro.
+        verificar_tema(pagina)
 
         comprobar("sin errores en la consola", not errores, "; ".join(errores)[:300])
         navegador.close()

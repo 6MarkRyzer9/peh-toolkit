@@ -15,7 +15,7 @@ App web (MVP) que asiste a quien evalúa una defensa oral o una entrevista técn
 3. **«Sin evaluar» no es 0.** Mientras un criterio no tenga valor, no se calcula el veredicto y «Cerrar sesión» queda deshabilitado, indicando cuál falta (RN3).
 4. **Sesión cerrada, sesión inmutable.** Las marcas se corrigen solo mientras la sesión está abierta (RN4).
 5. **Identificación mínima.** El evaluado se identifica solo con un código alfanumérico; nunca nombre, RUT ni contacto (RN5, RNF-11). Desde la 1.1.0 (ampliación de alcance, RF-14), la sesión puede guardar el texto de su respuesta: RN5 se aplica también a ese texto, que no se guarda si parece contener un RUT, un correo o un teléfono. Nunca se guardan la foto ni el audio.
-6. **Todo local y sin internet.** Los datos viven en el navegador; ninguna llamada de red durante una sesión (RNF-04, RNF-08). Única excepción, autorizada por el equipo y pendiente de aprobación del cliente (`docs/cambio-alcance-rf14.md`): el dictado de RF-14 usa la Web Speech API del navegador, que en Chrome y Edge transcribe en los servidores del fabricante; la interfaz lo advierte. El OCR se sirve solo desde el propio sitio (`vendor/tesseract/`), nunca desde un CDN.
+6. **Todo local y sin internet.** Los datos viven en el navegador; ninguna llamada de red durante una sesión (RNF-04, RNF-08). Única excepción aprobada: el dictado de RF-14 usa la Web Speech API del navegador, que en Chrome y Edge transcribe en los servidores del fabricante; la interfaz lo advierte. El OCR se sirve solo desde el propio sitio (`vendor/tesseract/`), nunca desde un CDN.
 7. **Licencia MIT con atribución.** Archivo `LICENSE` (MIT). El `README.md` y la pantalla «Acerca de» citan a Fabrizzio Fatoruzzo como autor del marco teórico y del protocolo original (RNF-05). Esto lo pidió el cliente como condición.
 8. **Fuera de alcance:** detección de IA o plagio, cuentas y login, integración con LMS, guardar audio o video, biometría e Índice de Dependencia. La respuesta oral se transcribe a texto (RF-14), pero el audio no se graba ni se guarda.
 
@@ -23,17 +23,9 @@ App web (MVP) que asiste a quien evalúa una defensa oral o una entrevista técn
 - HTML, CSS y JavaScript con módulos ES. Sin framework ni paso de build.
 - Datos en IndexedDB (respaldo: `localStorage`, luego memoria), siempre a través de `js/almacen.js`. La implementación la elige `js/almacenamiento/elegir.js` al abrir la app; `almacen.js` solo conoce la interfaz getItem/setItem/removeItem. Antes de mostrar algo como guardado de forma definitiva (el cierre), esperar `confirmarGuardado()`.
 - Patrones con propósito, no decorativos: State (`estados-sesion.js`), Adapter y Singleton (`almacenamiento/`), Facade (`servicio-evaluacion.js`) y Strategy (`FORMATOS_EXPORTACION`). Las pantallas cierran y calculan el veredicto solo a través de la fachada.
-- PWA: `manifest.webmanifest` y `service-worker.js` para funcionar sin internet. **La app debe funcionar completa sin internet:** todo archivo nuevo que la app sirva va en `ARCHIVOS` de `service-worker.js`, subiendo `VERSION`. `tests/sin-internet.test.js` falla si falta uno.
-- Pruebas con `npm test` o `node --test` (Node 18 o superior), sin dependencias. Por eso `js/motor.js` no toca el DOM.
-- Calidad (la revisa `.github/workflows/ci.yml` en cada PR):
-  - `npm run lint`: complejidad de 10 o menos por función (ESLint con npx, no queda como dependencia);
-  - `npm run cobertura`: 80 % o más del dominio;
-  - `npm run mutantes`: 90 % o más.
-  - El plan de pruebas (casos CP, criterios de entrada y salida) está en `docs/plan-de-pruebas.md`.
-- Versión SemVer en `package.json`. La misma va en «Acerca de» (`#version-app`), en `.env.example` (`APP_VERSION`) y como primera entrada de `CHANGELOG.md`; lo revisa `tests/version.test.js`. Al subir la versión hay que cambiar los cuatro.
-- Exportación con Strategy: un formato nuevo es una entrada en `FORMATOS_EXPORTACION` (`js/exportar.js`) y un botón con `data-exportar` en `index.html`.
-- Diagramas en `docs/diagramas/*.mmd`, copiados en `docs/arquitectura.md` (vistas 4+1). Si cambias un `.mmd`, copia el bloque: `tests/documentacion.test.js` lo revisa.
-- Publicación: contenedor Docker en el servidor de la UAH (`docs/despliegue-uah.md`), siempre desde una etiqueta. GitHub Pages publica `main` como respaldo.
+- PWA: `manifest.webmanifest` y `service-worker.js` para funcionar sin internet.
+- Pruebas con `node --test` (Node 18 o superior), sin dependencias. Por eso `js/motor.js` no toca el DOM.
+- Publicación en GitHub Pages desde la rama `main`.
 
 ## Estructura
 ```
@@ -59,15 +51,12 @@ peh-toolkit/
 ├── data/microguias.json  condiciones de 1 y 0 por criterio
 ├── data/justificaciones.json  causas de un 0 por criterio (catálogo con versión)
 ├── iconos/               icono.svg (PWA y pestaña) y apple-touch-icon.png (iPhone)
-├── tests/                *.test.js (node --test): unitarias, integracion, sin-internet, version y documentacion
+├── tests/                *.test.js (node --test), incluidos estados, almacenamiento y privacidad
 ├── scripts/              smoke.mjs, mutantes.mjs y verificar-navegador.py
-├── deploy/nginx.conf     Nginx del contenedor (Dockerfile, compose.yaml, .env.example)
+├── deploy/nginx.conf     Nginx del contenedor (Dockerfile, compose.yaml)
 ├── manifest.webmanifest
 ├── service-worker.js
-├── .github/workflows/ci.yml  lint, pruebas, cobertura, mutación, imagen y humo
-├── docs/                 ERS, plan, arquitectura.md, plan-de-pruebas.md, uso-de-ia.md, despliegue-uah.md y diagramas/ (no se publican en la app)
-├── package.json          versión y scripts (test, cobertura, mutantes, lint); sin dependencias
-├── CHANGELOG.md          cambios de cada versión
+├── docs/                 ERS y plan (no se publican en la app)
 ├── PROGRESO.md           lo hecho, lo pendiente y el siguiente paso
 ├── LICENSE
 └── README.md
@@ -83,27 +72,26 @@ calcularVeredicto(valores)
 - Las pruebas cubren las 16 combinaciones de 1 y 0 y los casos con null.
 
 ## Datos
-- **Sesión:** `{ id, codigoEvaluado, contexto: 'aula' | 'catedra' | 'rrhh', estado: 'abierta' | 'pausada' | 'cerrada', fechaInicio, fechaCierre, marcas: { C1, C2, C3, C4 }, peh, criteriosFallidos, justificaciones: { C1, C2, C3, C4 }, versionCatalogo, respuestaRegistrada }`
+- **Sesión:** `{ id, codigoEvaluado, contexto: 'aula' | 'catedra' | 'rrhh', estado: 'abierta' | 'pausada' | 'cerrada', fechaInicio, fechaCierre, marcas: { C1, C2, C3, C4 }, peh, criteriosFallidos, justificaciones: { C1, C2, C3, C4 }, versionCatalogo }`
 - **Justificación (en pantalla, «causa del 0»):** código de la lista `incumplimiento` de `data/justificaciones.json`, como `C3-I01` (punto 2.1, paso 4). Solo con el criterio en 0, es opcional, marcar 1 la borra y al cerrar queda fija (RN4). `versionCatalogo` es la versión del catálogo de donde viene, y queda vacía si no hay causas. Las sesiones guardadas antes no tienen estos dos campos.
 - **No evaluable (punto 2.1, pasos 1 a 3):** el mismo campo `justificaciones` guarda un código de la lista `noEvaluable`, como `C3-N05`, con el criterio en `null`. No es un 0: el veredicto sigue pendiente (RN3) hasta reinterrogar o derivar. La letra del código dice cuál es: una causa `I` va solo con 0 y una `N` solo sin marca, y `guardarMarca` borra la que ya no corresponde. Por eso marcar 1 o 0 reemplaza la causa `N`, y una sesión cerrada nunca lleva códigos `N` (pregunta 3 al cliente, pendiente).
 - **Catálogo de justificaciones:** `{ version, criterios: { C1: { incumplimiento: [{ codigo, texto, detalle? }], noEvaluable: [...] }, ... } }`. Los códigos son estables: nunca cambian de significado ni se reutilizan. La lista `incumplimiento` es la de un 0 y la `noEvaluable`, la de «No evaluable».
 - **Plantilla de pregunta:** `{ id, contexto, tipo: 'proceso' | 'contrafactual' | 'justificacion' | 'clarificacion', texto, marco?, activa }`
 - **Marco (punto 2.3):** el autor, la disciplina, el currículo, la postura o el código al que se acota la pregunta, escrito como se dice en voz alta («para Hegel»). Es opcional (hasta 200 caracteres), pero sin él no se puede resolver C3: la app avisa sin bloquear al importar, editar o agregar. `marcoDe` (en `js/banco.js`) lo da recortado o null, y `validarBanco` lo conserva y omite el campo si no hay marco.
-- **Respuesta del evaluado (RF-14):** `respuestaRegistrada`, texto opcional de hasta 10 000 caracteres, escrito, extraído de una foto o dictado. Se guarda con `guardarRespuesta` solo con la sesión abierta, queda fija al cerrar (RN4) y no se guarda si tiene un RUT, un correo o un teléfono (RN5). Nunca entra en el veredicto. Las sesiones anteriores no la tienen.
 - Una pregunta editada o agregada durante la sesión no se guarda en el banco (RN7).
 
 ## Exportación
-- CSV en UTF-8 con BOM y separador `;` (abre directo en Excel con configuración chilena). Una fila por sesión: `id_sesion; codigo_evaluado; contexto; fecha_inicio; fecha_cierre; c1; c2; c3; c4; peh; criterios_fallidos; justificaciones; version_catalogo; respuesta_registrada`. En `justificaciones` solo viajan códigos del catálogo. `respuesta_registrada` es el único texto libre: una exportación que la lleve es dato personal (RNF-11). Todo texto que empiece con `=`, `+`, `-`, `@`, tabulación o retorno de carro sale con un apóstrofo delante (`neutralizarFormula`, inyección de fórmulas en Excel).
+- CSV en UTF-8 con BOM y separador `;` (abre directo en Excel con configuración chilena). Una fila por sesión: `id_sesion; codigo_evaluado; contexto; fecha_inicio; fecha_cierre; c1; c2; c3; c4; peh; criterios_fallidos; justificaciones; version_catalogo`. En `justificaciones` solo viajan códigos del catálogo, nunca texto libre (RNF-11).
 - Fechas en ISO 8601 con la hora local y su desfase, por ejemplo `2026-12-01T10:15:30-03:00` (`js/fechas.js`). Las sesiones guardadas con versiones anteriores conservan su fecha en UTC («Z»). JSON con los mismos campos.
 - El orden de las columnas es fijo: las columnas nuevas van al final.
 - El diccionario de datos está en el `README.md`. El intervalo `fecha_inicio` → `fecha_cierre` incluye las pausas: no mide la duración de la evaluación (punto 2.6 c).
 
 ## Pantallas
-Base visual: el prototipo de Claude Design del equipo, versión móvil (Neumorphism): fondo, relieve, tipografía, radios y botones. En la 1.1.0 se combinó, a pedido, con el rediseño del equipo (carpeta PETH2): tintes por estado en las tarjetas de C1 a C4 y por contexto, código en cápsula, marco como etiqueta, avisos en ámbar y pestañas de RF-14, todo con relieve neumórfico y con texto que dice lo mismo sin color (RNF-14). No se cambia más el aspecto sin pedido explícito.
+Base visual: el prototipo de Claude Design del equipo, versión móvil (Neumorphism). No se cambia su aspecto en reposo (colores, tipografía, espaciados, bordes ni sombras).
 Comportamiento: respuesta táctil inspirada en Liquid Glass (`js/tactil.js` con los resortes de `js/fisica.js`): compresión y rebote al tocar, brillo que sigue el dedo, «gota» al elegir y entrada escalonada. Solo actúa mientras algo se mueve y respeta «reducir movimiento». Hoy está en «Crear sesión»; para otro botón basta `superficieTactil(elemento)`.
 1. **Crear sesión:** contexto (aula escolar, cátedra universitaria, entrevista técnica de RRHH) y código del evaluado. El código se genera solo al elegir el contexto: 4 caracteres de un alfabeto sin I, L, O, U, 0 ni 1, que nunca repiten uno guardado en el dispositivo (`js/codigo.js`, punto 2.4 del cliente). «Otro código» lo cambia y se puede escribir uno a mano. Si uno escrito a mano ya existe, se muestra un aviso sin bloquear (pendiente de confirmar con el cliente). También lista las sesiones sin cerrar (en pausa, o abiertas que no están en curso) con código, contexto, fecha, los criterios que faltan y la causa de cada criterio «no evaluable», para retomarlas con un toque (punto 2.1, pasos 3 y 7).
-2. **Sesión:** el código destacado con «Copiar» y el recordatorio de anotarlo en la pauta; pregunta sugerida con su marco destacado debajo («Marco · dilo en voz alta», solo si tiene) y con «Otra», «Editar» y «Agregar» (con campo «Marco», ayuda con el ejemplo de Hegel y un aviso, que no bloquea, si queda vacío); C1 a C4 con botones 1 y 0 y un botón «?» para la micro-guía; al marcar 0, la lista opcional de causas dentro de la misma tarjeta (un toque elige una y deja visible solo esa; tocarla otra vez la quita); «No evaluable» al final de la micro-guía, para no cambiar la tarjeta en reposo: abre la lista de «evidencia insuficiente» y, al elegir una causa, el criterio queda sin evaluar con el aviso del cliente («Este criterio no queda registrado como incumplimiento…»); estado del veredicto («Veredicto pendiente. Falta: C3 (no evaluable).»); «Respuesta del evaluado» (RF-14, `js/pantallas/respuesta.js`): pestañas Escrita, Foto / Escaneo (OCR con Tesseract.js desde `vendor/tesseract/`, si está instalado) y Oral / Voz (Web Speech API, avisa que usa internet), que alimentan un único campo editable; «Pausar» y «Cerrar sesión», que no avanzan si la respuesta quedó sin guardar.
-3. **Resultado:** el código destacado con «Copiar» (punto 2.5), veredicto, criterio o criterios fallidos con su causa (si se eligió) y su micro-guía, las cuatro marcas, la respuesta del evaluado (si se registró), «Exportar CSV», «Exportar JSON» y «Nueva sesión».
+2. **Sesión:** el código destacado con «Copiar» y el recordatorio de anotarlo en la pauta; pregunta sugerida con su marco destacado debajo («Marco · dilo en voz alta», solo si tiene) y con «Otra», «Editar» y «Agregar» (con campo «Marco», ayuda con el ejemplo de Hegel y un aviso, que no bloquea, si queda vacío); C1 a C4 con botones 1 y 0 y un botón «?» para la micro-guía; al marcar 0, la lista opcional de causas dentro de la misma tarjeta (un toque elige una y deja visible solo esa; tocarla otra vez la quita); «No evaluable» al final de la micro-guía, para no cambiar la tarjeta en reposo: abre la lista de «evidencia insuficiente» y, al elegir una causa, el criterio queda sin evaluar con el aviso del cliente («Este criterio no queda registrado como incumplimiento…»); estado del veredicto («Veredicto pendiente. Falta: C3 (no evaluable).»); «Pausar» y «Cerrar sesión».
+3. **Resultado:** el código destacado con «Copiar» (punto 2.5), veredicto, criterio o criterios fallidos con su causa (si se eligió) y su micro-guía, las cuatro marcas, «Exportar CSV», «Exportar JSON» y «Nueva sesión».
 4. **Historial:** sesiones cerradas con filtros por fecha, contexto y código; exportar.
 5. **Acerca de:** qué es la app, autor del protocolo (Fabrizzio Fatoruzzo), clasificación de los datos (texto del cliente, punto 2.7, también en el README), equipo, licencia MIT. Ningún texto afirma fechas de vigencia de la Ley 21.719.
 6. **Banco de preguntas:** banco en uso con su resumen por contexto y tipo, importar un JSON con el formato de `data/banco.json` (avisa en una línea qué preguntas activas no tienen marco), descargar el banco en uso y volver al incluido (RF-13).

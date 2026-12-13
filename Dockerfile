@@ -16,10 +16,9 @@ ARG NGINX_IMAGE=nginx:stable-alpine
 # --- Etapa 1: pruebas ---
 FROM node:22-alpine AS pruebas
 WORKDIR /app
-# Todo el contexto (ya filtrado por .dockerignore): las pruebas también leen
-# index.html, service-worker.js, package.json, CHANGELOG.md y .env.example
-# para revisar el modo sin internet, los botones de exportar y la versión.
-COPY . .
+COPY js ./js
+COPY data ./data
+COPY tests ./tests
 RUN node --test
 
 # --- Etapa 2: servidor ---

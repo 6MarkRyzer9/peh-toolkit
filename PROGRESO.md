@@ -131,28 +131,6 @@
   - Dockerfile con Nginx Alpine sin root, compose, pipeline de CI (lint, cobertura ≥ 80 %, mutación ≥ 90 %, imagen y humo) y guía de despliegue en la UAH (`docs/despliegue-uah.md`).
   - 158 pruebas en verde (51 nuevas), cobertura del dominio de 96,5 % en líneas, 12 de 12 mutantes detectados. Verificado en Chromium: migración, historia completa en 0,3 s, PEH 1 y 0, recarga, RUT rechazado, CSV, sin internet y consola limpia.
   - Falta: construir la imagen una vez (el entorno donde se preparó no tenía acceso a Docker Hub), ver la primera corrida del pipeline y desplegar en el servidor de la UAH.
-- Integración de la entrega final (12-12, rama `entrega-final-v1.1.0`). Se aplicaron los 9 commits del equipo sobre `main` y se les sumó lo de la rama `hito-3-calidad` (PR #7), sin el rediseño visual de la carpeta PETH2:
-  - **Sin internet:**
-    - El service worker ya guardaba todos los módulos nuevos (caché v7).
-    - Se agregó `tests/sin-internet.test.js`: falla si un archivo de la app o un módulo importado no está en la caché. Se comprobó quitando `privacidad.js` de la lista.
-  - **Pruebas:**
-    - `tests/integracion.test.js`, reescrita para la 1.1: la historia completa sobre el adaptador de IndexedDB con recargas, la migración desde la 1.0 y los flujos de error RN3 y RN4.
-    - `tests/version.test.js` y `tests/documentacion.test.js`.
-    - El contrato de los botones `data-exportar`.
-  - **Versión 1.1.0:** `package.json` sin dependencias, con `npm test`, `cobertura`, `mutantes` y `lint`; `CHANGELOG.md` con 1.0.0 y 1.1.0; la versión en «Acerca de».
-  - **Documentación:**
-    - `docs/plan-de-pruebas.md` (taller de la sesión 14): niveles, técnicas, criterios de entrada y salida, casos CP-01 a CP-24 con su prueba y las 3 métricas con su interpretación.
-    - `docs/arquitectura.md` reescrita para la 1.1: vistas 4+1 con los diagramas del equipo, patrones, violaciones, decisiones y cambios respecto de la ERS.
-    - El diagrama de clases ahora tiene las clases de datos con atributos y la multiplicidad en cada relación.
-  - **Correcciones:**
-    - El `Dockerfile` copia todo el contexto a la etapa de pruebas: las pruebas nuevas leen `index.html`, el service worker y la versión.
-    - `prepararExportacion('toString')` ahora dice «formato desconocido».
-  - **Resultado:** 176 pruebas en verde, cobertura de 96,4 / 97,4 / 96,6 %, 12 de 12 mutantes detectados.
-- 13-12-2026 · Integración de la carpeta PETH3 en la rama `entrega-final-v1.1.0` (PR #8):
-  - **RF-14 completo**, como lo dejó el equipo: respuesta del evaluado escrita, desde una foto o dictada; CSP; protección contra fórmulas de Excel; 28 pruebas y 4 mutantes nuevos.
-  - **Diseño combinado:** el neumórfico conserva fondo, relieve, tipografía y botones, y toma del rediseño los tintes por estado y por contexto, el código en cápsula, el marco como etiqueta, los avisos en ámbar y las pestañas de RF-14. Contraste de 4,5:1 o más, calculado para cada color nuevo.
-  - Diagrama de clases con multiplicidad más las clases de RF-14; casos CP-25 a CP-29 en el plan de pruebas; RF-14 en la arquitectura.
-  - **Resultado:** 204 pruebas en verde, cobertura de 97,0 / 97,4 / 97,1 %, 16 de 16 mutantes, lint sin errores. En el navegador: RUT rechazado en la respuesta, CSV de 14 columnas con la fórmula neutralizada y la app completa sin internet (caché v8, 35 archivos).
 
 - **13-12-2026 · Respuesta del evaluado (RF-14), ampliación de alcance autorizada por el equipo.**
   - Sección «Respuesta del evaluado» en la sesión, con tres pestañas (Escrita, Foto / Escaneo y Oral / Voz) que alimentan un único texto editable, `respuesta_registrada`. Se guarda en IndexedDB, queda inmutable al cerrar (RN4), se muestra en el resultado y va como última columna del CSV y como campo del JSON.
@@ -163,6 +141,13 @@
   - 186 pruebas en verde (28 nuevas), 16 de 16 mutantes, 28 de 28 comprobaciones en Chromium. Registro del cambio en `docs/cambio-alcance-rf14.md`.
   - Falta: aprobación formal del cliente (ERS 2.2), instalar Tesseract.js y probar foto y dictado en celulares reales.
 
+- **13-12-2026 · Modo claro y modo oscuro.**
+  - Interruptor «Modo oscuro» en una cabecera común (`aria-pressed`, al menos 44 px, primero en el orden del teclado). `js/tema.js` lo conecta; `js/tema-inicial.js`, script clásico en `<head>`, fija el tema antes de pintar para que no destelle. Ningún script en línea (CSP).
+  - Por omisión sigue `prefers-color-scheme`, también en vivo; la elección del interruptor se guarda en `localStorage` (`pehToolkit:tema`, solo `light` o `dark`, fuera del prefijo `peh.` que se migra a IndexedDB) y gana al sistema.
+  - Tema oscuro con fondo pizarra `#0F172A`, vidrio oscuro y colores semánticos aclarados: contraste AA medido en 17 pares. Colores fijos de las reglas pasados a variables (texto de acento, relleno de la marca 1, deshabilitado).
+  - `package.json` sin dependencias: `npm test` y `npm run lint` (mismo ESLint 9 que el CI). Service worker v9 con los dos archivos nuevos.
+  - 200 pruebas (14 nuevas, con DOM y `localStorage` falsos y el script inicial en un contexto `vm`), 17 de 17 mutantes, 31 de 31 comprobaciones en Chromium.
+
 ## Pendiente
 
 - Tareas 10 y 11 de la retroalimentación del cliente (backlog sugerido en `docs/tareas-retroalimentacion-cliente.md`): solo si el cliente las aprueba, y la 10 necesita aprobar antes la RN8.
@@ -171,11 +156,7 @@
 - Si al equipo le gusta, llevar `superficieTactil` a otros botones (por ejemplo, 1 y 0 de la sesión); hoy está solo en la pantalla «Nueva sesión», como se pidió (ahí también la tiene «Otro código»).
 - Banco definitivo de 36 preguntas, cada una con su marco (Katalina y Renzo; valida Fabrizzio). Se puede probar desde la app con «Importar banco» antes de reemplazar `data/banco.json`: el mensaje dice qué preguntas no tienen marco.
 - Probar en un iPhone real que «Agregar a inicio» muestra el ícono nuevo.
-- Revisar y fusionar el PR de la rama `entrega-final-v1.1.0`. Reemplaza al PR #7, que queda para cerrar. Después, crear las etiquetas `v1.0.0` (74181af) y `v1.1.0`.
-- Resolver el bloqueo de cobro de la cuenta de GitHub. Mientras siga, el pipeline no corre y GitHub Pages no publica, así que no se puede sacar la captura del pipeline en rojo y en verde que pide la sesión 14.
-- Desplegar en el servidor de la UAH y agregar su URL al README.
-- RF-14: aprobación del cliente y firma de la ERS 2.2 antes de usarlo con evaluados reales; instalar Tesseract.js en `vendor/tesseract/` y probar una foto real; probar el dictado en Chrome para Android y en Safari para iPhone.
-- Mostrar al equipo y al cliente el diseño combinado (neumórfico con los tintes del rediseño).
+- Fusionar los PR #1 a #4 y la rama `icono-iphone` en `main`: GitHub Pages publica desde `main`, así que la versión publicada todavía no tiene las tareas 1 a 9.
 
 ## Siguiente paso
 

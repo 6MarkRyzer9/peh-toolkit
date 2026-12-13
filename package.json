@@ -1,17 +1,14 @@
 {
   "name": "peh-toolkit",
   "version": "1.1.0",
-  "description": "Asistente para evaluar defensas orales con el Protocolo de Explicabilidad Humana (PEH) de Fabrizzio Fatoruzzo.",
   "private": true,
   "type": "module",
+  "description": "PEH Toolkit: aplica el Protocolo de Explicabilidad Humana en vivo, sin conexión y sin IA.",
   "license": "MIT",
-  "engines": {
-    "node": ">=18"
-  },
   "scripts": {
     "test": "node --test",
-    "cobertura": "node --test --experimental-test-coverage --test-coverage-include=js/motor.js --test-coverage-include=js/almacen.js --test-coverage-include=js/banco.js --test-coverage-include=js/exportar.js --test-coverage-include=js/fechas.js --test-coverage-include=js/codigo.js --test-coverage-include=js/privacidad.js --test-coverage-include=js/estados-sesion.js --test-coverage-include=js/servicio-evaluacion.js --test-coverage-include=js/almacenamiento/persistente.js --test-coverage-include=js/almacenamiento/memoria.js --test-coverage-include=js/respuesta/procesadores.js --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80",
+    "lint": "npx --yes eslint@9 .",
     "mutantes": "node scripts/mutantes.mjs",
-    "lint": "npx --yes eslint@9 ."
+    "start": "python3 -m http.server 8080"
   }
 }

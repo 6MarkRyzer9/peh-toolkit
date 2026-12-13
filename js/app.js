@@ -9,6 +9,10 @@ import { iniciarPantallaResultado, mostrarResultado } from './pantallas/resultad
 import { iniciarPantallaHistorial, abrirHistorial } from './pantallas/historial.js';
 import { iniciarPantallaAcerca } from './pantallas/acerca.js';
 import { iniciarPantallaBanco, abrirBanco } from './pantallas/banco-preguntas.js';
+import { iniciarInterruptorTema } from './tema.js';
+
+// El interruptor de tema funciona desde el inicio, antes de abrir IndexedDB.
+iniciarInterruptorTema({ boton: document.querySelector('#boton-tema') });
 
 // Dónde guardar (DIP): este es el único lugar que conoce las implementaciones
 // concretas. Se espera antes de pintar cualquier pantalla, porque todas leen

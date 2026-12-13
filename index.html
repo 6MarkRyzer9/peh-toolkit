@@ -10,6 +10,9 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="theme-color" content="#3b6ea5">
   <title>PEH Toolkit</title>
+  <!-- Fija el tema claro u oscuro antes de pintar (js/tema.js). Script
+       clásico y externo: la CSP no admite scripts en línea. -->
+  <script src="js/tema-inicial.js"></script>
   <link rel="stylesheet" href="css/estilos.css">
   <link rel="manifest" href="manifest.webmanifest">
   <!-- Ícono de la pestaña y, en iPhone, el de la pantalla de inicio
@@ -18,6 +21,15 @@
   <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
 </head>
 <body>
+  <!-- Cabecera común: interruptor de modo oscuro (js/tema.js). Es un botón
+       de alternancia: aria-pressed="true" = modo oscuro activo. -->
+  <header class="cabecera">
+    <button type="button" id="boton-tema" class="boton-tema" aria-pressed="false" aria-label="Modo oscuro">
+      <span class="icono-tema" aria-hidden="true"></span>
+      <span class="texto-tema">Modo oscuro</span>
+    </button>
+  </header>
+
   <main class="pantalla">
 
     <!-- Pantalla 1: Crear sesión (RF-01). Parte oculta: app.js decide qué
@@ -421,9 +433,6 @@
           Código fuente:
           <a href="https://github.com/6MarkRyzer9/peh-toolkit">github.com/6MarkRyzer9/peh-toolkit</a>
         </p>
-        <!-- La versión sale de package.json (SemVer); tests/version.test.js
-             revisa que coincidan. -->
-        <p>Versión <span id="version-app">1.1.0</span>.</p>
       </div>
 
       <button type="button" id="boton-volver-acerca" class="boton-enlace">

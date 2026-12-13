@@ -31,6 +31,7 @@ Las preguntas no ponderan en el veredicto, pero condicionan la validez del juici
 - Si un criterio no se pudo evaluar (no se alcanzó a preguntar, la pregunta no lo permitía o quien evalúa no tiene la competencia para juzgar C3), «No evaluable» lo deja sin evaluar con su causa, en vez de registrar un 0 que no se demostró. La sesión queda pendiente hasta reinterrogar o derivar ese criterio, y la pantalla de inicio muestra la causa al retomarla.
 - Respuesta del evaluado (RF-14): la sesión tiene una sección con tres pestañas, **Escrita**, **Foto / Escaneo** y **Oral / Voz**, que alimentan un único texto editable. La foto se ve en pantalla y su texto se extrae con OCR en español, si el servidor tiene Tesseract.js instalado (ver más abajo). La voz se dicta y se transcribe en español de Chile con la Web Speech API del navegador. No se guarda la foto ni el audio, solo el texto revisado, que no se guarda si parece contener un RUT, un correo o un teléfono. La respuesta nunca influye en el veredicto.
 - Sesiones cerradas inmutables, historial con filtros y exportación a CSV (compatible con Excel) y JSON.
+- Modo claro y modo oscuro: sigue la preferencia del sistema hasta que se usa el interruptor «Modo oscuro» de la cabecera, y desde ahí recuerda la elección (solo `light` o `dark`, en `localStorage`). Ambos temas cumplen contraste WCAG AA.
 - Importación de un banco de preguntas propio desde un archivo JSON.
 - Si el navegador no deja guardar, la app avisa y ofrece un respaldo: nunca pierde la sesión.
 - Móvil primero (desde 360 px), botones grandes y atajos de teclado.
@@ -76,7 +77,7 @@ Cada sesión cerrada se exporta como una fila del CSV o un objeto del JSON, con 
 
 ## Tecnología
 
-HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de build. Datos en **IndexedDB** (ERS §3.3.2), con respaldo automático a `localStorage` si el navegador bloquea IndexedDB. PWA para uso sin conexión. Versión actual: **1.1.0** ([versionado semántico](https://semver.org/lang/es/)). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md), y la versión se ve en «Acerca de».
+HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de build. Datos en **IndexedDB** (ERS §3.3.2), con respaldo automático a `localStorage` si el navegador bloquea IndexedDB. PWA para uso sin conexión. Versión actual: **1.1.0** ([versionado semántico](https://semver.org/lang/es/)).
 
 Al abrir la versión 1.1.0 por primera vez, las sesiones guardadas por la 1.0 en `localStorage` se copian solas a IndexedDB. La copia original no se borra.
 
@@ -96,15 +97,6 @@ Las estrategias de respuesta reciben por el constructor el OCR y la clase de rec
 `js/almacenamiento/elegir.js` es el único lugar que conoce las implementaciones concretas (IndexedDB, `localStorage`, memoria). `app.js` le entrega la elegida a `almacen.js` con `usarAlmacenamiento()`: es la raíz de composición (DIP).
 
 Dónde el código aún no cumple: las pantallas (`js/pantallas/*.js`) mezclan presentación con algo de flujo (por ejemplo, `sesion.js` tiene más de 600 líneas), y `almacen.js` todavía guarda sesiones y banco importado en el mismo módulo (SRP).
-
-El detalle está en [docs/arquitectura.md](docs/arquitectura.md):
-
-- las vistas 4+1, con los diagramas UML de `docs/diagramas/` (casos de uso, clases con multiplicidad, estados, secuencia y despliegue);
-- la trazabilidad de cada historia de usuario;
-- el escenario de la demostración;
-- cada patrón con su versión «sin el patrón» y cómo agregar una variante;
-- las decisiones con su alternativa descartada;
-- qué cambió respecto de la ERS.
 
 ## Probar la app
 
@@ -134,40 +126,21 @@ Queda fuera de alcance, por decisión del proyecto: detectar IA o plagio, cuenta
 ## Pruebas y calidad
 
 ```bash
-npm test                             # 204 pruebas, sin dependencias (Node 18+); es lo mismo que node --test
-npm run cobertura                    # cobertura del dominio con umbral del 80 % (Node 22.8+)
-npm run mutantes                     # ¿las pruebas detectan errores? (umbral 90 %)
-npm run lint                         # complejidad ≤ 10 (ESLint con npx; no queda como dependencia)
-python3 scripts/verificar-navegador.py   # en Chromium: 28 comprobaciones (IndexedDB, sin internet, respuesta, tiempos)
+npm test                             # = node --test: 200 pruebas, sin dependencias (Node 18+)
+npm run lint                         # = npx --yes eslint@9 . (igual que el CI; necesita internet la primera vez)
+node scripts/mutantes.mjs            # ¿las pruebas detectan errores? (umbral 90 %)
+python3 scripts/verificar-navegador.py   # en Chromium: 31 comprobaciones (IndexedDB, sin internet, respuesta, tema, tiempos)
 ```
 
-Cubren:
-
-- el motor: las 16 combinaciones y los casos «sin evaluar»;
-- la tabla completa de transiciones de estado;
-- el almacenamiento, incluido el disco lleno al cerrar;
-- la detección de RUT, teléfonos y correos, y los valores límite del código;
-- la exportación, incluida la protección contra fórmulas de Excel;
-- las tres estrategias de respuesta (RF-14), con dobles de OCR y de reconocimiento de voz;
-- la validación del banco y del catálogo de justificaciones;
-- el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
-
-Además, hay pruebas de integración (`tests/integracion.test.js`): la historia completa sobre el adaptador de IndexedDB, la migración desde la 1.0 y los flujos de error RN3 y RN4. Y hay pruebas de contrato:
-
-- cada archivo de la app está en la caché del service worker, para que funcione sin internet;
-- cada botón de exportar tiene su formato;
-- la versión coincide en todos lados;
-- los diagramas de la documentación están al día.
-
-El plan de pruebas completo está en [docs/plan-de-pruebas.md](docs/plan-de-pruebas.md): niveles, técnicas, criterios de entrada y salida, y los casos CP con la prueba que verifica cada uno.
+Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), la tabla completa de transiciones de estado, el almacenamiento (incluido el disco lleno al cerrar), la detección de RUT, teléfonos y correos, los valores límite del código, la exportación (incluida la protección contra fórmulas), las tres estrategias de respuesta con dobles de OCR y de reconocimiento de voz, la validación del banco y del catálogo de justificaciones, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
 
 Métricas con umbral, revisadas por el pipeline (`.github/workflows/ci.yml`) en cada Pull Request:
 
 | Métrica | Umbral | Valor actual |
 |---|---|---|
 | Complejidad ciclomática por función (`eslint.config.js`) | ≤ 10 | Ninguna función la supera |
-| Cobertura del dominio (líneas, ramas y funciones) | ≥ 80 % | 97,0 %, 97,4 % y 97,1 % |
-| Puntaje de mutación (16 errores introducidos en las reglas) | ≥ 90 % | 100 % |
+| Cobertura del dominio (líneas y ramas) | ≥ 80 % | 97,0 % y 97,1 % |
+| Puntaje de mutación (17 errores introducidos en las reglas) | ≥ 90 % | 100 % |
 
 La cobertura dice qué líneas se ejecutaron, no si se verificó su resultado. Por eso se miden también las mutaciones: las dos primeras corridas dejaron vivos dos errores que la cobertura no mostraba, y se agregaron las pruebas que los detectan.
 
@@ -181,15 +154,7 @@ node scripts/smoke.mjs                  # prueba de humo
 
 La guía paso a paso para el servidor de la UAH (con Docker o copiando archivos, HTTPS y checklist) está en [docs/despliegue-uah.md](docs/despliegue-uah.md). No hay secretos: `.env.example` solo trae versión y puerto.
 
-**Integración continua:** [.github/workflows/ci.yml](.github/workflows/ci.yml) corre en cada pull request y en cada cambio a `main`. Hace lint y complejidad, las pruebas con cobertura y la mutación. Después construye la imagen Docker (que vuelve a correr las pruebas) y le hace la prueba de humo. Si una etapa falla, las siguientes no corren y el PR queda en rojo.
-
-**Sin internet:** después de la primera visita, la app funciona completa sin conexión. El service worker guarda todos sus archivos, y `tests/sin-internet.test.js` falla si alguien agrega un archivo y olvida ponerlo en la lista de la caché. La única parte que necesita internet es el dictado de «Oral / Voz» en Chrome y Edge (RF-14); sin conexión, la pestaña lo avisa y se escribe a mano.
-
 **OCR de «Foto / Escaneo».** Tesseract.js se carga solo desde `vendor/tesseract/`, nunca desde un CDN, y no viene incluido. Mientras `vendor/tesseract/disponible.json` diga `"instalado": false`, la pestaña muestra la foto y pide escribir el texto a mano. Para instalarlo, sigue [vendor/tesseract/LEEME.md](vendor/tesseract/LEEME.md). La CSP (en `index.html` y en `deploy/nginx.conf`) solo admite recursos del propio sitio, más `blob:` para la vista previa y el worker del OCR, y `'wasm-unsafe-eval'` para su WebAssembly.
-
-## Uso de IA en el desarrollo
-
-La app no usa IA para juzgar: el juicio de C1 a C4 es siempre humano (RN2, RNF-04). El OCR y el dictado de RF-14 solo convierten la respuesta a texto, y ese texto nunca entra en el veredicto. El equipo sí usó un asistente de IA para programar, revisar y documentar. [docs/uso-de-ia.md](docs/uso-de-ia.md) dice qué generó, cómo se verificó (pruebas, mutación, Chromium y revisión del equipo) y qué hubo que corregir.
 
 ## Banco de preguntas
 
@@ -237,7 +202,7 @@ Proyecto del ramo Ingeniería de Software, Universidad Alberto Hurtado, 2026.
 1. Clonar el repositorio: `git clone https://github.com/6MarkRyzer9/peh-toolkit.git`
 2. Crear una rama por tarea: `git checkout -b nombre-de-la-tarea`
 3. Hacer commits pequeños y abrir un *pull request* hacia `main` para que otra persona lo revise.
-4. Antes de subir, correr las pruebas: `npm test` (y `npm run lint` si cambiaste código)
+4. Antes de subir, correr las pruebas: `node --test`
 5. El estado del proyecto (lo hecho, lo pendiente y el siguiente paso) está en [PROGRESO.md](PROGRESO.md).
 
 Los requisitos viven en `docs/Hito2_SRS_PEH_Toolkit_v2.1.pdf` y las reglas de trabajo en [CLAUDE.md](CLAUDE.md).
