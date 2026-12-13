@@ -97,61 +97,10 @@ Los módulos de JavaScript se muestran como clases: sus funciones exportadas son
 ```mermaid
 classDiagram
   direction LR
-
-  %% ---------- Datos del dominio (atributos tal como se guardan) ----------
-  class Sesion {
-    <<entidad · almacen.js>>
-    +id: string
-    +codigoEvaluado: string
-    +contexto: aula/catedra/rrhh
-    +estado: abierta/pausada/cerrada
-    +fechaInicio: string ISO 8601
-    +fechaCierre: string ISO 8601
-    +marcas: C1..C4 → 1/0/null
-    +peh: 1/0/null
-    +criteriosFallidos: Array~string~
-    +justificaciones: C1..C4 → código
-    +versionCatalogo: number
-    +respuestaRegistrada: string/null
-  }
-  class Veredicto {
-    <<valor · motor.js>>
-    +completo: boolean
-    +faltan: Array~string~
-    +peh: 1/0/null
-    +fallidos: Array~string~
-  }
-  class CatalogoJustificaciones {
-    <<data/justificaciones.json>>
-    +version: number
-  }
-  class Justificacion {
-    +codigo: C3-I01/C3-N05
-    +texto: string
-    +detalle: string
-  }
-  class PlantillaPregunta {
-    <<data/banco.json>>
-    +id: string
-    +contexto: string
-    +tipo: proceso/contrafactual/justificacion/clarificacion
-    +texto: string
-    +marco: string
-    +activa: boolean
-  }
-
-  %% ---------- Presentación y servicios ----------
   class PantallaSesion {
     <<pantallas/sesion.js>>
-    -sesion: Sesion
-    -preguntaActual: PlantillaPregunta
     +marcar(criterio, valor)
     +intentarCerrar()
-  }
-  class PantallaRespuesta {
-    <<pantallas/respuesta.js · RF-14>>
-    +abrirRespuesta(sesion)
-    +guardarAhora() boolean
   }
   class ServicioEvaluacion {
     <<Facade · servicio-evaluacion.js>>
@@ -165,38 +114,53 @@ classDiagram
   }
   class Almacen {
     <<almacen.js>>
-    -almacenamiento: AlmacenClaveValor
     +crearSesion(datos) Sesion
     +guardarMarca(id, c, v) Sesion
     +guardarRespuesta(id, texto) Sesion
-    +cerrarSesion(id, esperado) Sesion
+    +cerrarSesion(id, esperado?) Sesion
     +confirmarGuardado() Promise
     +usarAlmacenamiento(a)
   }
   class EstadoSesion {
     <<State · estados-sesion.js>>
-    +nombre: string
-    +marcar() string
-    +pausar() string
-    +retomar() string
-    +cerrar() string
-    +descartar() null
+    Abierta · Pausada · Cerrada
+    +marcar() +pausar() +retomar()
+    +cerrar() +descartar()
   }
-  class Abierta
-  class Pausada
-  class Cerrada
-  class Privacidad {
-    <<privacidad.js>>
-    +detectarDatoPersonal(texto) string
-    +digitoVerificador(cuerpo) string
+  class AlmacenClaveValor {
+    <<interface · también localStorage y memoria>>
+    +getItem(clave) string
+    +setItem(clave, valor)
+    +removeItem(clave)
   }
-
-  %% ---------- Respuesta del evaluado (RF-14) ----------
+  class AlmacenamientoPersistente {
+    <<Adapter · persistente.js>>
+    -cache: Map
+    +confirmarEscrituras() Promise
+  }
+  class FondoIndexedDB {
+    <<indexeddb.js>>
+    +leerTodo() +escribir() +borrar()
+  }
+  class ConexionIndexedDB {
+    <<Singleton>>
+    +abrirBaseDeDatos() Promise
+  }
+  class FormatoExportacion {
+    <<Strategy · exportar.js · csv, json>>
+    +extension
+    +tipoMime
+    +generar(sesiones) string
+  }
+  class PantallaRespuesta {
+    <<pantallas/respuesta.js>>
+    +guardarAhora() bool
+  }
   class IProcesadorRespuesta {
     <<interface · Strategy · procesadores.js>>
-    +modo: escrita/foto/voz
-    +disponible() boolean
-    +procesar(entrada, opciones) Promise
+    +modo
+    +disponible() bool
+    +procesar(entrada, op) Promise
   }
   class TextoStrategy
   class ImagenOcrStrategy {
@@ -205,77 +169,27 @@ classDiagram
   class VozTranscripcionStrategy {
     -ClaseReconocimiento
   }
-
-  %% ---------- Persistencia ----------
-  class AlmacenClaveValor {
-    <<interface>>
-    +getItem(clave) string
-    +setItem(clave, valor)
-    +removeItem(clave)
+  class Privacidad {
+    <<privacidad.js>>
+    +detectarDatoPersonal(texto)
   }
-  class AlmacenamientoPersistente {
-    <<Adapter · persistente.js>>
-    -cache: Map
-    -confirmado: Map
-    -fondo: FondoIndexedDB
-    +abrir(fondo, opciones) Promise
-    +confirmarEscrituras() Promise
-  }
-  class AlmacenamientoEnMemoria {
-    <<memoria.js>>
-    +datos: Map
-  }
-  class FondoIndexedDB {
-    <<indexeddb.js>>
-    +leerTodo() Promise
-    +escribir(clave, valor) Promise
-    +borrar(clave) Promise
-  }
-  class ConexionIndexedDB {
-    <<Singleton>>
-    +abrirBaseDeDatos() Promise
-  }
-
-  %% ---------- Exportación ----------
-  class FormatoExportacion {
-    <<Strategy · exportar.js>>
-    +extension: string
-    +tipoMime: string
-    +generar(sesiones) string
-  }
-
-  %% ---------- Relaciones con multiplicidad ----------
-  PantallaSesion "1" ..> "1" ServicioEvaluacion : usa
-  PantallaSesion "1" --> "0..1" Sesion : muestra la activa
-  PantallaSesion "1" --> "0..1" PlantillaPregunta : sugiere
-  PantallaSesion "1" --> "1" PantallaRespuesta : abre y guarda antes de cerrar
-  PantallaRespuesta "1" ..> "3" IProcesadorRespuesta : una por pestaña
-  PantallaRespuesta "1" ..> "1" Almacen : guardarRespuesta
-  ServicioEvaluacion "1" ..> "1" Motor : usa
-  ServicioEvaluacion "1" ..> "1" Almacen : usa
-  Motor "1" ..> "1" Veredicto : crea
-  Almacen "1" o-- "0..*" Sesion : guarda
-  Almacen "1" --> "1" AlmacenClaveValor : depende de (DIP)
+  PantallaSesion ..> ServicioEvaluacion
+  ServicioEvaluacion ..> Motor
+  ServicioEvaluacion ..> Almacen
   Almacen ..> Motor : RN1
+  Almacen ..> EstadoSesion : RN4
   Almacen ..> Privacidad : RN5
-  Sesion "1" --> "1" EstadoSesion : estado (RN4)
-  Sesion "0..*" --> "0..4" Justificacion : una causa por criterio
-  CatalogoJustificaciones "1" *-- "1..*" Justificacion : contiene
-  EstadoSesion <|-- Abierta
-  EstadoSesion <|-- Pausada
-  EstadoSesion <|-- Cerrada
+  Almacen --> AlmacenClaveValor
+  AlmacenClaveValor <|.. AlmacenamientoPersistente
+  AlmacenamientoPersistente --> FondoIndexedDB
+  FondoIndexedDB ..> ConexionIndexedDB
+  PantallaSesion ..> PantallaRespuesta
+  PantallaRespuesta ..> IProcesadorRespuesta
+  PantallaRespuesta ..> Almacen : RF-14
   IProcesadorRespuesta <|.. TextoStrategy
   IProcesadorRespuesta <|.. ImagenOcrStrategy
   IProcesadorRespuesta <|.. VozTranscripcionStrategy
   IProcesadorRespuesta ..> Privacidad : RN5
-  AlmacenClaveValor <|.. AlmacenamientoPersistente
-  AlmacenClaveValor <|.. localStorage
-  AlmacenClaveValor <|.. AlmacenamientoEnMemoria
-  AlmacenamientoPersistente "1" --> "1" FondoIndexedDB : guarda en
-  FondoIndexedDB "0..*" ..> "1" ConexionIndexedDB : comparten
-  FormatoExportacion <|.. CSV
-  FormatoExportacion <|.. JSON
-  FormatoExportacion "1" ..> "0..*" Sesion : exporta
 ```
 
 ### Estados de una sesión (patrón State)
