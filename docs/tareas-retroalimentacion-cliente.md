@@ -17,7 +17,7 @@ El cliente declaró que aprobaría el MVP tal como está: **nada de esto condici
 
 | # | Tarea | Punto | Estimación | Cuándo (propuesta) | Estado |
 |---|---|---|---|---|---|
-| 0 | Responder al cliente y registrar los cambios | §4.3.3 | 1 h (equipo) | Ya | Pendiente |
+| 0 | Responder al cliente y registrar los cambios | §4.3.3 | 1 h (equipo) | Ya | Borrador listo (10-12) |
 | 1 | Micro-guía de C3 con sus dos regímenes | 2.2 | 0,5 h | Antes del 29-11 | Hecha (25-11) |
 | 2 | Cierre a prueba de doble toque | 2.6 a | 0,25 h | Antes del 29-11 | Hecha (25-11) |
 | 3 | Fechas con la zona horaria local | 2.6 b | 0,5 h | Antes del 29-11 | Hecha (25-11) |
@@ -42,6 +42,10 @@ Tareas 1 a 6: unas 3,5 a 4,5 horas. Tareas 7 a 9: 3,5 a 5 horas. Las estimacione
 - Avisar ya a Katalina y Renzo: el banco de 36 preguntas debería traer el campo `marco` (tarea 9), para no reescribirlo después.
 
 **Listo cuando:** el cliente confirma qué entra y la ERS tiene sus filas de cambio.
+
+**Cómo va (10-12):**
+- Borrador en `docs/respuesta-al-cliente.md`: el correo punto por punto, las filas para la §4.3.3 de la ERS 2.2 con los textos que cambian (§2.4, §2.5, RN7, tabla 1 y figura 5) y lo que falta hacer. Falta que el equipo lo revise y lo envíe.
+- La pregunta 5 («Plazos») ya no aplica, porque las tareas 1 a 9 entraron en la entrega final. En el correo se reemplazó por si la etiqueta contextual y «Otro (escribir)» quedan para una versión siguiente, con la RN8 aprobada antes.
 
 ## Tarea 1 · Micro-guía de C3 con sus dos regímenes (2.2)
 
