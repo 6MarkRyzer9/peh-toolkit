@@ -148,6 +148,11 @@
   - `package.json` sin dependencias: `npm test` y `npm run lint` (mismo ESLint 9 que el CI). Service worker v9 con los dos archivos nuevos.
   - 200 pruebas (14 nuevas, con DOM y `localStorage` falsos y el script inicial en un contexto `vm`), 17 de 17 mutantes, 31 de 31 comprobaciones en Chromium.
 
+- **13-12-2026 · Tema oscuro grafito y botón con rótulo dinámico.**
+  - El botón dice la acción: «Modo oscuro» con el tema claro y «Modo claro» con el oscuro; su `aria-label` es «Cambiar a modo …» (contiene el texto visible, WCAG 2.5.3). Se quitó `aria-pressed`: la guía de patrones de ARIA pide que un botón con `aria-pressed` no cambie su etiqueta.
+  - Paleta oscura neutra: fondo `#121214`/`#161618`, tarjetas `#1E1E22`, bordes `#2E2E34`, texto `#F4F4F5` y `#A1A1AA`. Relieve con filo de luz arriba y sombras negras; las sombras del efecto táctil pasaron a variables. Bordes de campos a `#71717A` (3,5:1, WCAG 1.4.11).
+  - 202 pruebas, 17 de 17 mutantes, 31 de 31 comprobaciones en Chromium. `npm run lint` necesita internet para bajar ESLint 9; con ESLint 10 local, sin errores.
+
 ## Pendiente
 
 - Tareas 10 y 11 de la retroalimentación del cliente (backlog sugerido en `docs/tareas-retroalimentacion-cliente.md`): solo si el cliente las aprueba, y la 10 necesita aprobar antes la RN8.

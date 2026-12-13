@@ -16,7 +16,16 @@ export const CLAVE_TEMA = 'pehToolkit:tema';
 export const TEMAS = Object.freeze(['light', 'dark']);
 
 // Color de la barra del navegador para cada tema.
-export const COLOR_BARRA = Object.freeze({ light: '#3b6ea5', dark: '#0f172a' });
+export const COLOR_BARRA = Object.freeze({ light: '#3b6ea5', dark: '#121214' });
+
+// El botón dice la acción que hace: con el tema oscuro activo, «Modo claro».
+export const TEXTO_BOTON = Object.freeze({ light: 'Modo oscuro', dark: 'Modo claro' });
+
+// Nombre accesible: la acción completa, que contiene el texto visible
+// (WCAG 2.5.3, la etiqueta forma parte del nombre).
+export function etiquetaBoton(tema) {
+  return `Cambiar a ${TEXTO_BOTON[tema].toLowerCase()}`;
+}
 
 const CONSULTA_OSCURO = '(prefers-color-scheme: dark)';
 
@@ -60,10 +69,14 @@ export function aplicarTema(tema, documento) {
   documento.querySelector('meta[name="theme-color"]')?.setAttribute('content', COLOR_BARRA[tema]);
 }
 
-// El botón es un interruptor (aria-pressed): presionado = modo oscuro. Su
-// nombre accesible no cambia; el estado lo anuncia aria-pressed.
-function pintarBoton(boton, tema) {
-  boton.setAttribute('aria-pressed', String(tema === 'dark'));
+// Botón de acción, no interruptor: su texto cambia con el tema, así que no
+// lleva aria-pressed. La guía de patrones de ARIA (APG) pide que un botón con
+// aria-pressed nunca cambie su etiqueta; si cambiara, un lector de pantalla
+// diría «Modo claro, presionado» con el modo claro apagado.
+export function pintarBoton(boton, tema) {
+  boton.querySelector('.texto-tema').textContent = TEXTO_BOTON[tema];
+  boton.setAttribute('aria-label', etiquetaBoton(tema));
+  boton.removeAttribute('aria-pressed');
 }
 
 export function iniciarInterruptorTema({

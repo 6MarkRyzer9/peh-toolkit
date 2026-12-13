@@ -21,10 +21,11 @@
   <link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
 </head>
 <body>
-  <!-- Cabecera común: interruptor de modo oscuro (js/tema.js). Es un botón
-       de alternancia: aria-pressed="true" = modo oscuro activo. -->
+  <!-- Cabecera común: botón de tema (js/tema.js). Dice la acción que hace
+       («Modo oscuro» o «Modo claro») y js/tema.js lo actualiza al cargar y
+       en cada cambio. -->
   <header class="cabecera">
-    <button type="button" id="boton-tema" class="boton-tema" aria-pressed="false" aria-label="Modo oscuro">
+    <button type="button" id="boton-tema" class="boton-tema" aria-label="Cambiar a modo oscuro">
       <span class="icono-tema" aria-hidden="true"></span>
       <span class="texto-tema">Modo oscuro</span>
     </button>

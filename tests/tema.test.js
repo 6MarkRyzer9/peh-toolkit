@@ -8,6 +8,8 @@ import vm from 'node:vm';
 import {
   CLAVE_TEMA,
   COLOR_BARRA,
+  TEXTO_BOTON,
+  etiquetaBoton,
   temaValido,
   resolverTema,
   siguienteTema,
@@ -46,14 +48,25 @@ function documentoFalso() {
   };
 }
 
+// El botón trae aria-pressed para comprobar que se quita: con una etiqueta
+// que cambia, la guía de ARIA pide un botón de acción, no un interruptor.
 function botonFalso() {
+  const texto = { textContent: 'Modo oscuro' };
   return {
-    atributos: {},
+    texto,
+    atributos: { 'aria-pressed': 'false' },
     oyentes: {},
+    querySelector: (selector) => (selector === '.texto-tema' ? texto : null),
     setAttribute(nombre, valor) { this.atributos[nombre] = valor; },
+    removeAttribute(nombre) { delete this.atributos[nombre]; },
     addEventListener(tipo, fn) { this.oyentes[tipo] = fn; },
     click() { this.oyentes.click(); },
   };
+}
+
+// Lo que ve y oye quien usa el botón.
+function rotulo(boton) {
+  return { visible: boton.texto.textContent, accesible: boton.atributos['aria-label'] };
 }
 
 function ventanaFalsa(prefiereOscuro) {
@@ -121,35 +134,53 @@ test('leer y guardar: si localStorage falla, no rompe y sigue al sistema', () =>
   assert.equal(leerTemaGuardado(new AlmacenFalso({ [CLAVE_TEMA]: 'violeta' })), null);
 });
 
-test('interruptor: sin elección, arranca con el tema del sistema', () => {
+test('botón: dice la acción, y su nombre accesible contiene el texto visible', () => {
+  assert.deepEqual(TEXTO_BOTON, { light: 'Modo oscuro', dark: 'Modo claro' });
+  assert.equal(etiquetaBoton('light'), 'Cambiar a modo oscuro');
+  assert.equal(etiquetaBoton('dark'), 'Cambiar a modo claro');
+  for (const tema of ['light', 'dark']) {
+    // WCAG 2.5.3: quien dicta «Modo claro» debe poder activarlo por voz.
+    assert.ok(etiquetaBoton(tema).toLowerCase().includes(TEXTO_BOTON[tema].toLowerCase()));
+  }
+});
+
+test('interruptor: sin elección, arranca con el tema del sistema y su rótulo', () => {
   const claro = montar({ prefiereOscuro: false });
   assert.equal(claro.documento.documentElement.dataset.theme, 'light');
-  assert.equal(claro.boton.atributos['aria-pressed'], 'false');
+  assert.deepEqual(rotulo(claro.boton), { visible: 'Modo oscuro', accesible: 'Cambiar a modo oscuro' });
 
   const oscuro = montar({ prefiereOscuro: true });
   assert.equal(oscuro.documento.documentElement.dataset.theme, 'dark');
-  assert.equal(oscuro.boton.atributos['aria-pressed'], 'true');
+  assert.deepEqual(rotulo(oscuro.boton), { visible: 'Modo claro', accesible: 'Cambiar a modo claro' });
   assert.equal(oscuro.documento.meta.content, COLOR_BARRA.dark);
+});
+
+test('botón: no queda aria-pressed, porque su etiqueta cambia', () => {
+  const { boton } = montar({ prefiereOscuro: true });
+  assert.equal('aria-pressed' in boton.atributos, false);
+  boton.click();
+  assert.equal('aria-pressed' in boton.atributos, false);
 });
 
 test('interruptor: la elección guardada gana al sistema', () => {
   const { documento, boton } = montar({ guardado: 'light', prefiereOscuro: true });
   assert.equal(documento.documentElement.dataset.theme, 'light');
-  assert.equal(boton.atributos['aria-pressed'], 'false');
+  assert.equal(rotulo(boton).visible, 'Modo oscuro');
 });
 
-test('interruptor: cada clic alterna, guarda y actualiza aria-pressed y la barra', () => {
+test('interruptor: cada clic alterna el tema, el rótulo «Modo claro» / «Modo oscuro», lo guardado y la barra', () => {
   const { documento, boton, almacen, control } = montar();
+  assert.equal(rotulo(boton).visible, 'Modo oscuro');
   boton.click();
   assert.equal(control.temaActual(), 'dark');
   assert.equal(documento.documentElement.dataset.theme, 'dark');
-  assert.equal(boton.atributos['aria-pressed'], 'true');
+  assert.deepEqual(rotulo(boton), { visible: 'Modo claro', accesible: 'Cambiar a modo claro' });
   assert.equal(almacen.getItem(CLAVE_TEMA), 'dark');
   assert.equal(documento.meta.content, COLOR_BARRA.dark);
 
   boton.click();
   assert.equal(documento.documentElement.dataset.theme, 'light');
-  assert.equal(boton.atributos['aria-pressed'], 'false');
+  assert.deepEqual(rotulo(boton), { visible: 'Modo oscuro', accesible: 'Cambiar a modo oscuro' });
   assert.equal(almacen.getItem(CLAVE_TEMA), 'light');
   assert.equal(documento.meta.content, COLOR_BARRA.light);
 });
@@ -158,7 +189,7 @@ test('interruptor: sin elección propia, sigue los cambios del sistema en vivo',
   const { documento, boton, ventana } = montar({ prefiereOscuro: false });
   ventana.consulta.cambiar(true);
   assert.equal(documento.documentElement.dataset.theme, 'dark');
-  assert.equal(boton.atributos['aria-pressed'], 'true');
+  assert.equal(rotulo(boton).visible, 'Modo claro');
 });
 
 test('interruptor: con elección propia, ignora los cambios del sistema', () => {

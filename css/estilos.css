@@ -65,33 +65,40 @@
   --deshabilitado-texto: #64748b;
   --hover-suave: rgba(255, 255, 255, 0.6);
   --brillo-color: rgba(255, 255, 255, 0.65);
+  --sombra-tactil-cerca: rgba(15, 23, 42, 0.06);
+  --sombra-tactil-lejos: rgba(15, 23, 42, 0.05);
+  --relieve: rgba(255, 255, 255, 0);
 
   color-scheme: light;
   --resorte: cubic-bezier(0.34, 1.56, 0.64, 1);
   --suave: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Tema oscuro (js/tema.js): fondo pizarra #0F172A, vidrio oscuro con borde
-   sutil y colores semánticos aclarados para leerse sobre fondo oscuro.
+/* Tema oscuro (js/tema.js): grafito neutro, sin tinte azul. Fondo #121214,
+   tarjetas #1E1E22 con borde #2E2E34, texto #F4F4F5 y secundario #A1A1AA.
+   El relieve sale de un filo de luz arriba (inset) y sombras negras más
+   hondas: en oscuro, una sombra tenue no se ve.
    Contraste WCAG AA medido para cada par de texto y fondo:
-   texto 14,5:1 sobre el fondo y 12,5:1 sobre el vidrio · pizarra 6,0:1
-   sobre el vidrio · acento #93C5FD 8,5:1 · verde 8,0:1, rojo 7,1:1 y ámbar
-   8,3:1 sobre sus tintes · blanco sobre el azul de acción 5,2:1 y sobre las
-   marcas 1 y 0, 5,5:1 y 4,8:1 · anillo de foco 6,7:1 sobre el fondo. */
+   texto 17,0:1 sobre el fondo y 15,3:1 sobre la tarjeta · secundario 6,6:1
+   sobre la tarjeta · acento #93C5FD 9,3:1 · verde 8,8:1, rojo 7,7:1 y ámbar
+   9,0:1 sobre sus tintes · blanco sobre el azul de acción 5,2:1 y sobre las
+   marcas 1 y 0, 5,5:1 y 4,8:1 · anillo de foco 7,1:1 sobre el fondo · borde
+   de los campos 3,5:1. */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --fondo-arriba: #0f172a;
-  --fondo-abajo: #131c31;
-  --superficie: rgba(30, 41, 59, 0.72);
-  --superficie-solida: #111a2e;
-  --superficie-hundida: rgba(2, 6, 23, 0.45);
-  --borde: rgba(148, 163, 184, 0.18);
-  --borde-fuerte: rgba(148, 163, 184, 0.4);
-  --separador: rgba(148, 163, 184, 0.2);
+  --fondo-arriba: #121214;
+  --fondo-abajo: #161618;
+  --superficie: rgba(30, 30, 34, 0.92);
+  --superficie-solida: #18181b;
+  --superficie-hundida: #141416;
+  --borde: #2e2e34;
+  /* Borde de campos y botones de marca: 3,5:1 sobre la tarjeta (WCAG 1.4.11). */
+  --borde-fuerte: #71717a;
+  --separador: #2e2e34;
 
-  --texto: #e2e8f0;
-  --texto-suave: #94a3b8;
+  --texto: #f4f4f5;
+  --texto-suave: #a1a1aa;
 
   /* El relleno de la acción principal no cambia (blanco 5,2:1); el texto
      de acento sí, porque el azul oscuro no se lee sobre fondo oscuro. */
@@ -117,14 +124,31 @@
   --rrhh-tinte: rgba(139, 92, 246, 0.18);
   --rrhh-borde: #a78bfa;
 
-  --sombra-reposo: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
-  --sombra-boton: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --sombra-hundida: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  /* Relieve: filo de luz arriba y sombra negra abajo. */
+  --relieve: rgba(255, 255, 255, 0.05);
+  --sombra-reposo: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.45);
+  --sombra-boton: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.55);
+  --sombra-hundida: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  --sombra-tactil-cerca: rgba(0, 0, 0, 0.55);
+  --sombra-tactil-lejos: rgba(0, 0, 0, 0.4);
 
-  --deshabilitado-fondo: #1e293b;
-  --deshabilitado-texto: #94a3b8;
-  --hover-suave: rgba(148, 163, 184, 0.12);
-  --brillo-color: rgba(255, 255, 255, 0.16);
+  --deshabilitado-fondo: #232327;
+  --deshabilitado-texto: #a1a1aa;
+  --hover-suave: rgba(255, 255, 255, 0.06);
+  --brillo-color: rgba(255, 255, 255, 0.12);
+}
+
+/* En oscuro, el hover de los botones secundarios aclara la superficie y el
+   borde, para que se note sobre el grafito. */
+@media (hover: hover) {
+  [data-theme="dark"] button:hover:not(:disabled) {
+    border-color: #8a8a94;
+  }
+
+  [data-theme="dark"] .opcion:hover {
+    border-color: #8a8a94;
+  }
 }
 
 * {
@@ -162,9 +186,8 @@ body {
   padding: 16px 16px 0;
 }
 
-/* Interruptor de modo oscuro: compacto, de al menos 44 px (RNF-13). El
-   ícono dice el estado (☀ claro, ☾ oscuro) y aria-pressed lo anuncia; el
-   texto «Modo oscuro» no cambia, como pide el patrón de interruptor. */
+/* Botón de tema: compacto, de al menos 44 px (RNF-13). Dice la acción que
+   hace: «Modo oscuro» con el tema claro, «Modo claro» con el oscuro. */
 .boton-tema {
   display: inline-flex;
   align-items: center;
@@ -176,21 +199,16 @@ body {
 }
 
 .icono-tema::before {
-  content: "☀";
-  content: "☀" / "";
+  content: "☾";
+  content: "☾" / "";
   font-size: 1.125rem;
   line-height: 1;
 }
 
-.boton-tema[aria-pressed="true"] {
-  color: var(--acento-tinta);
-  background: var(--acento-tinte);
-  border-color: var(--acento);
-}
-
-.boton-tema[aria-pressed="true"] .icono-tema::before {
-  content: "☾";
-  content: "☾" / "";
+/* El ícono acompaña a la acción: ☾ para pasar a oscuro, ☀ para volver al claro. */
+[data-theme="dark"] .icono-tema::before {
+  content: "☀";
+  content: "☀" / "";
 }
 
 h1 {
@@ -1282,8 +1300,9 @@ code {
 .opcion.superficie-tactil,
 button.superficie-tactil {
   box-shadow:
-    0 calc(1px * var(--profundidad, 1)) calc(2px * var(--profundidad, 1)) rgba(15, 23, 42, 0.06),
-    0 calc(4px * var(--profundidad, 1)) calc(12px * var(--profundidad, 1)) rgba(15, 23, 42, 0.05);
+    inset 0 1px 0 var(--relieve),
+    0 calc(1px * var(--profundidad, 1)) calc(2px * var(--profundidad, 1)) var(--sombra-tactil-cerca),
+    0 calc(4px * var(--profundidad, 1)) calc(12px * var(--profundidad, 1)) var(--sombra-tactil-lejos);
 }
 
 .boton-principal.superficie-tactil,
@@ -1380,7 +1399,7 @@ input.campo-vivo:focus-visible {
   }
 
   [data-theme="dark"] {
-    --superficie: rgba(30, 41, 59, 0.96);
+    --superficie: #1e1e22;
   }
 }
 

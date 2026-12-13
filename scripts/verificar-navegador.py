@@ -188,6 +188,8 @@ def tema_actual(pagina):
     return pagina.evaluate(
         """() => ({
             tema: document.documentElement.dataset.theme,
+            texto: document.querySelector('#boton-tema .texto-tema').textContent,
+            etiqueta: document.querySelector('#boton-tema').getAttribute('aria-label'),
             pulsado: document.querySelector('#boton-tema').getAttribute('aria-pressed'),
             fondo: getComputedStyle(document.documentElement).backgroundColor,
             guardado: localStorage.getItem('pehToolkit:tema'),
@@ -202,15 +204,22 @@ def verificar_tema(pagina):
     pagina.wait_for_selector("#pantalla-crear:not(.oculto)")
     estado = tema_actual(pagina)
     comprobar(
-        "tema: sin elección, sigue al sistema (oscuro, fondo pizarra)",
-        estado["tema"] == "dark" and estado["pulsado"] == "true" and estado["fondo"] == "rgb(19, 28, 49)",
+        "tema: sin elección, sigue al sistema (oscuro grafito, botón «Modo claro»)",
+        estado["tema"] == "dark"
+        and estado["texto"] == "Modo claro"
+        and estado["etiqueta"] == "Cambiar a modo claro"
+        and estado["pulsado"] is None
+        and estado["fondo"] == "rgb(22, 22, 24)",
         str(estado),
     )
     pagina.click("#boton-tema")
     estado = tema_actual(pagina)
     comprobar(
-        "tema: el interruptor pasa a claro y guarda solo «light»",
-        estado["tema"] == "light" and estado["pulsado"] == "false" and estado["guardado"] == "light",
+        "tema: el botón pasa a claro, dice «Modo oscuro» y guarda solo «light»",
+        estado["tema"] == "light"
+        and estado["texto"] == "Modo oscuro"
+        and estado["etiqueta"] == "Cambiar a modo oscuro"
+        and estado["guardado"] == "light",
         str(estado),
     )
     pagina.reload()
