@@ -1,7 +1,52 @@
 classDiagram
   direction LR
+
+  %% ---------- Datos del dominio (atributos tal como se guardan) ----------
+  class Sesion {
+    <<entidad · almacen.js>>
+    +id: string
+    +codigoEvaluado: string
+    +contexto: aula/catedra/rrhh
+    +estado: abierta/pausada/cerrada
+    +fechaInicio: string ISO 8601
+    +fechaCierre: string ISO 8601
+    +marcas: C1..C4 → 1/0/null
+    +peh: 1/0/null
+    +criteriosFallidos: Array~string~
+    +justificaciones: C1..C4 → código
+    +versionCatalogo: number
+  }
+  class Veredicto {
+    <<valor · motor.js>>
+    +completo: boolean
+    +faltan: Array~string~
+    +peh: 1/0/null
+    +fallidos: Array~string~
+  }
+  class CatalogoJustificaciones {
+    <<data/justificaciones.json>>
+    +version: number
+  }
+  class Justificacion {
+    +codigo: C3-I01/C3-N05
+    +texto: string
+    +detalle: string
+  }
+  class PlantillaPregunta {
+    <<data/banco.json>>
+    +id: string
+    +contexto: string
+    +tipo: proceso/contrafactual/justificacion/clarificacion
+    +texto: string
+    +marco: string
+    +activa: boolean
+  }
+
+  %% ---------- Presentación y servicios ----------
   class PantallaSesion {
     <<pantallas/sesion.js>>
+    -sesion: Sesion
+    -preguntaActual: PlantillaPregunta
     +marcar(criterio, valor)
     +intentarCerrar()
   }
@@ -17,20 +62,32 @@ classDiagram
   }
   class Almacen {
     <<almacen.js>>
+    -almacenamiento: AlmacenClaveValor
     +crearSesion(datos) Sesion
     +guardarMarca(id, c, v) Sesion
-    +cerrarSesion(id, esperado?) Sesion
+    +cerrarSesion(id, esperado) Sesion
     +confirmarGuardado() Promise
     +usarAlmacenamiento(a)
   }
   class EstadoSesion {
     <<State · estados-sesion.js>>
-    +marcar() +pausar() +retomar()
-    +cerrar() +descartar()
+    +nombre: string
+    +marcar() string
+    +pausar() string
+    +retomar() string
+    +cerrar() string
+    +descartar() null
   }
   class Abierta
   class Pausada
   class Cerrada
+  class Privacidad {
+    <<privacidad.js>>
+    +detectarDatoPersonal(texto) string
+    +digitoVerificador(cuerpo) string
+  }
+
+  %% ---------- Persistencia ----------
   class AlmacenClaveValor {
     <<interface>>
     +getItem(clave) string
@@ -40,40 +97,56 @@ classDiagram
   class AlmacenamientoPersistente {
     <<Adapter · persistente.js>>
     -cache: Map
+    -confirmado: Map
+    -fondo: FondoIndexedDB
+    +abrir(fondo, opciones) Promise
     +confirmarEscrituras() Promise
+  }
+  class AlmacenamientoEnMemoria {
+    <<memoria.js>>
+    +datos: Map
   }
   class FondoIndexedDB {
     <<indexeddb.js>>
-    +leerTodo() +escribir() +borrar()
+    +leerTodo() Promise
+    +escribir(clave, valor) Promise
+    +borrar(clave) Promise
   }
   class ConexionIndexedDB {
     <<Singleton>>
     +abrirBaseDeDatos() Promise
   }
+
+  %% ---------- Exportación ----------
   class FormatoExportacion {
     <<Strategy · exportar.js>>
-    +extension
-    +tipoMime
+    +extension: string
+    +tipoMime: string
     +generar(sesiones) string
   }
-  class Privacidad {
-    <<privacidad.js>>
-    +detectarDatoPersonal(texto)
-  }
-  PantallaSesion ..> ServicioEvaluacion
-  ServicioEvaluacion ..> Motor
-  ServicioEvaluacion ..> Almacen
+
+  %% ---------- Relaciones con multiplicidad ----------
+  PantallaSesion "1" ..> "1" ServicioEvaluacion : usa
+  PantallaSesion "1" --> "0..1" Sesion : muestra la activa
+  PantallaSesion "1" --> "0..1" PlantillaPregunta : sugiere
+  ServicioEvaluacion "1" ..> "1" Motor : usa
+  ServicioEvaluacion "1" ..> "1" Almacen : usa
+  Motor "1" ..> "1" Veredicto : crea
+  Almacen "1" o-- "0..*" Sesion : guarda
+  Almacen "1" --> "1" AlmacenClaveValor : depende de (DIP)
   Almacen ..> Motor : RN1
-  Almacen ..> EstadoSesion : RN4
   Almacen ..> Privacidad : RN5
-  Almacen --> AlmacenClaveValor
+  Sesion "1" --> "1" EstadoSesion : estado (RN4)
+  Sesion "0..*" --> "0..4" Justificacion : una causa por criterio
+  CatalogoJustificaciones "1" *-- "1..*" Justificacion : contiene
   EstadoSesion <|-- Abierta
   EstadoSesion <|-- Pausada
   EstadoSesion <|-- Cerrada
   AlmacenClaveValor <|.. AlmacenamientoPersistente
   AlmacenClaveValor <|.. localStorage
   AlmacenClaveValor <|.. AlmacenamientoEnMemoria
-  AlmacenamientoPersistente --> FondoIndexedDB
-  FondoIndexedDB ..> ConexionIndexedDB
+  AlmacenamientoPersistente "1" --> "1" FondoIndexedDB : guarda en
+  FondoIndexedDB "0..*" ..> "1" ConexionIndexedDB : comparten
   FormatoExportacion <|.. CSV
   FormatoExportacion <|.. JSON
+  FormatoExportacion "1" ..> "0..*" Sesion : exporta

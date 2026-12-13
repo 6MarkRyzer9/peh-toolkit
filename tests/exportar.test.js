@@ -146,3 +146,24 @@ test('sin sesiones: CSV solo con encabezado y JSON con lista vacía', () => {
   assert.equal(generarCsv([]), `﻿${COLUMNAS_CSV.join(';')}`);
   assert.equal(generarJson([]), '[]');
 });
+
+// Contrato entre index.html y la Strategy: cada botón con data-exportar
+// tiene que nombrar un formato registrado. Si alguien agrega un botón y no
+// el formato (o se equivoca de nombre), falla aquí y no al hacer clic.
+test('cada botón data-exportar de index.html tiene su formato en FORMATOS_EXPORTACION', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { FORMATOS_EXPORTACION } = await import('../js/exportar.js');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const enBotones = [...html.matchAll(/data-exportar="([^"]+)"/g)].map(([, formato]) => formato);
+  assert.deepEqual(enBotones.sort(), ['csv', 'csv', 'json', 'json']); // resultado e historial
+  for (const formato of enBotones) {
+    assert.ok(Object.hasOwn(FORMATOS_EXPORTACION, formato), `falta el formato ${formato}`);
+  }
+});
+
+test('un nombre heredado de JavaScript (toString) no pasa por formato', async () => {
+  const { prepararExportacion } = await import('../js/exportar.js');
+  for (const formato of ['toString', 'constructor', '__proto__']) {
+    assert.throws(() => prepararExportacion(formato, [], 'x'), /Formato de exportación desconocido/);
+  }
+});

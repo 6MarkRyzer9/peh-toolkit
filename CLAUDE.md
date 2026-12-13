@@ -23,9 +23,17 @@ App web (MVP) que asiste a quien evalúa una defensa oral o una entrevista técn
 - HTML, CSS y JavaScript con módulos ES. Sin framework ni paso de build.
 - Datos en IndexedDB (respaldo: `localStorage`, luego memoria), siempre a través de `js/almacen.js`. La implementación la elige `js/almacenamiento/elegir.js` al abrir la app; `almacen.js` solo conoce la interfaz getItem/setItem/removeItem. Antes de mostrar algo como guardado de forma definitiva (el cierre), esperar `confirmarGuardado()`.
 - Patrones con propósito, no decorativos: State (`estados-sesion.js`), Adapter y Singleton (`almacenamiento/`), Facade (`servicio-evaluacion.js`) y Strategy (`FORMATOS_EXPORTACION`). Las pantallas cierran y calculan el veredicto solo a través de la fachada.
-- PWA: `manifest.webmanifest` y `service-worker.js` para funcionar sin internet.
-- Pruebas con `node --test` (Node 18 o superior), sin dependencias. Por eso `js/motor.js` no toca el DOM.
-- Publicación en GitHub Pages desde la rama `main`.
+- PWA: `manifest.webmanifest` y `service-worker.js` para funcionar sin internet. **La app debe funcionar completa sin internet:** todo archivo nuevo que la app sirva va en `ARCHIVOS` de `service-worker.js`, subiendo `VERSION`. `tests/sin-internet.test.js` falla si falta uno.
+- Pruebas con `npm test` o `node --test` (Node 18 o superior), sin dependencias. Por eso `js/motor.js` no toca el DOM.
+- Calidad (la revisa `.github/workflows/ci.yml` en cada PR):
+  - `npm run lint`: complejidad de 10 o menos por función (ESLint con npx, no queda como dependencia);
+  - `npm run cobertura`: 80 % o más del dominio;
+  - `npm run mutantes`: 90 % o más.
+  - El plan de pruebas (casos CP, criterios de entrada y salida) está en `docs/plan-de-pruebas.md`.
+- Versión SemVer en `package.json`. La misma va en «Acerca de» (`#version-app`), en `.env.example` (`APP_VERSION`) y como primera entrada de `CHANGELOG.md`; lo revisa `tests/version.test.js`. Al subir la versión hay que cambiar los cuatro.
+- Exportación con Strategy: un formato nuevo es una entrada en `FORMATOS_EXPORTACION` (`js/exportar.js`) y un botón con `data-exportar` en `index.html`.
+- Diagramas en `docs/diagramas/*.mmd`, copiados en `docs/arquitectura.md` (vistas 4+1). Si cambias un `.mmd`, copia el bloque: `tests/documentacion.test.js` lo revisa.
+- Publicación: contenedor Docker en el servidor de la UAH (`docs/despliegue-uah.md`), siempre desde una etiqueta. GitHub Pages publica `main` como respaldo.
 
 ## Estructura
 ```
@@ -51,12 +59,15 @@ peh-toolkit/
 ├── data/microguias.json  condiciones de 1 y 0 por criterio
 ├── data/justificaciones.json  causas de un 0 por criterio (catálogo con versión)
 ├── iconos/               icono.svg (PWA y pestaña) y apple-touch-icon.png (iPhone)
-├── tests/                *.test.js (node --test), incluidos estados, almacenamiento y privacidad
+├── tests/                *.test.js (node --test): unitarias, integracion, sin-internet, version y documentacion
 ├── scripts/              smoke.mjs, mutantes.mjs y verificar-navegador.py
-├── deploy/nginx.conf     Nginx del contenedor (Dockerfile, compose.yaml)
+├── deploy/nginx.conf     Nginx del contenedor (Dockerfile, compose.yaml, .env.example)
 ├── manifest.webmanifest
 ├── service-worker.js
-├── docs/                 ERS y plan (no se publican en la app)
+├── .github/workflows/ci.yml  lint, pruebas, cobertura, mutación, imagen y humo
+├── docs/                 ERS, plan, arquitectura.md, plan-de-pruebas.md, uso-de-ia.md, despliegue-uah.md y diagramas/ (no se publican en la app)
+├── package.json          versión y scripts (test, cobertura, mutantes, lint); sin dependencias
+├── CHANGELOG.md          cambios de cada versión
 ├── PROGRESO.md           lo hecho, lo pendiente y el siguiente paso
 ├── LICENSE
 └── README.md

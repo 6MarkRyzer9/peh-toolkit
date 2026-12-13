@@ -6,8 +6,12 @@ docs
 coverage
 node_modules
 *.md
+# Las pruebas de versión los leen en la etapa «pruebas»; no llegan a la
+# imagen final, que copia solo los archivos de la app.
+!CHANGELOG.md
 .env
 .env.*
+!.env.example
 compose.yaml
 scripts
 eslint.config.js

@@ -72,7 +72,7 @@ Cada sesión cerrada se exporta como una fila del CSV o un objeto del JSON, con 
 
 ## Tecnología
 
-HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de build. Datos en **IndexedDB** (ERS §3.3.2), con respaldo automático a `localStorage` si el navegador bloquea IndexedDB. PWA para uso sin conexión. Versión actual: **1.1.0** ([versionado semántico](https://semver.org/lang/es/)).
+HTML, CSS y JavaScript con módulos ES, sin frameworks ni paso de build. Datos en **IndexedDB** (ERS §3.3.2), con respaldo automático a `localStorage` si el navegador bloquea IndexedDB. PWA para uso sin conexión. Versión actual: **1.1.0** ([versionado semántico](https://semver.org/lang/es/)). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md), y la versión se ve en «Acerca de».
 
 Al abrir la versión 1.1.0 por primera vez, las sesiones guardadas por la 1.0 en `localStorage` se copian solas a IndexedDB. La copia original no se borra.
 
@@ -89,6 +89,15 @@ Al abrir la versión 1.1.0 por primera vez, las sesiones guardadas por la 1.0 en
 `js/almacenamiento/elegir.js` es el único lugar que conoce las implementaciones concretas (IndexedDB, `localStorage`, memoria). `app.js` le entrega la elegida a `almacen.js` con `usarAlmacenamiento()`: es la raíz de composición (DIP).
 
 Dónde el código aún no cumple: las pantallas (`js/pantallas/*.js`) mezclan presentación con algo de flujo (por ejemplo, `sesion.js` tiene más de 600 líneas), y `almacen.js` todavía guarda sesiones y banco importado en el mismo módulo (SRP).
+
+El detalle está en [docs/arquitectura.md](docs/arquitectura.md):
+
+- las vistas 4+1, con los diagramas UML de `docs/diagramas/` (casos de uso, clases con multiplicidad, estados, secuencia y despliegue);
+- la trazabilidad de cada historia de usuario;
+- el escenario de la demostración;
+- cada patrón con su versión «sin el patrón» y cómo agregar una variante;
+- las decisiones con su alternativa descartada;
+- qué cambió respecto de la ERS.
 
 ## Probar la app
 
@@ -118,19 +127,38 @@ Queda fuera de alcance, por decisión del proyecto: detectar IA o plagio, cuenta
 ## Pruebas y calidad
 
 ```bash
-node --test                          # 158 pruebas, sin dependencias (Node 18+)
-node scripts/mutantes.mjs            # ¿las pruebas detectan errores? (umbral 90 %)
+npm test                             # 176 pruebas, sin dependencias (Node 18+); es lo mismo que node --test
+npm run cobertura                    # cobertura del dominio con umbral del 80 % (Node 22.8+)
+npm run mutantes                     # ¿las pruebas detectan errores? (umbral 90 %)
+npm run lint                         # complejidad ≤ 10 (ESLint con npx; no queda como dependencia)
 python3 scripts/verificar-navegador.py   # en Chromium: IndexedDB, sin internet, tiempos
 ```
 
-Cubren el motor (las 16 combinaciones y los casos «sin evaluar»), la tabla completa de transiciones de estado, el almacenamiento (incluido el disco lleno al cerrar), la detección de RUT, teléfonos y correos, los valores límite del código, la exportación, la validación del banco y del catálogo de justificaciones, el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
+Cubren:
+
+- el motor: las 16 combinaciones y los casos «sin evaluar»;
+- la tabla completa de transiciones de estado;
+- el almacenamiento, incluido el disco lleno al cerrar;
+- la detección de RUT, teléfonos y correos, y los valores límite del código;
+- la exportación;
+- la validación del banco y del catálogo de justificaciones;
+- el resorte de las animaciones, las fechas con su desfase y el generador de códigos.
+
+Además, hay pruebas de integración (`tests/integracion.test.js`): la historia completa sobre el adaptador de IndexedDB, la migración desde la 1.0 y los flujos de error RN3 y RN4. Y hay pruebas de contrato:
+
+- cada archivo de la app está en la caché del service worker, para que funcione sin internet;
+- cada botón de exportar tiene su formato;
+- la versión coincide en todos lados;
+- los diagramas de la documentación están al día.
+
+El plan de pruebas completo está en [docs/plan-de-pruebas.md](docs/plan-de-pruebas.md): niveles, técnicas, criterios de entrada y salida, y los casos CP-01 a CP-24 con la prueba que verifica cada uno.
 
 Métricas con umbral, revisadas por el pipeline (`.github/workflows/ci.yml`) en cada Pull Request:
 
 | Métrica | Umbral | Valor actual |
 |---|---|---|
 | Complejidad ciclomática por función (`eslint.config.js`) | ≤ 10 | Ninguna función la supera |
-| Cobertura del dominio (líneas y ramas) | ≥ 80 % | 96,5 % y 97,1 % |
+| Cobertura del dominio (líneas, ramas y funciones) | ≥ 80 % | 96,4 %, 97,4 % y 96,6 % |
 | Puntaje de mutación (12 errores introducidos en las reglas) | ≥ 90 % | 100 % |
 
 La cobertura dice qué líneas se ejecutaron, no si se verificó su resultado. Por eso se miden también las mutaciones: las dos primeras corridas dejaron vivos dos errores que la cobertura no mostraba, y se agregaron las pruebas que los detectan.
@@ -144,6 +172,14 @@ node scripts/smoke.mjs                  # prueba de humo
 ```
 
 La guía paso a paso para el servidor de la UAH (con Docker o copiando archivos, HTTPS y checklist) está en [docs/despliegue-uah.md](docs/despliegue-uah.md). No hay secretos: `.env.example` solo trae versión y puerto.
+
+**Integración continua:** [.github/workflows/ci.yml](.github/workflows/ci.yml) corre en cada pull request y en cada cambio a `main`. Hace lint y complejidad, las pruebas con cobertura y la mutación. Después construye la imagen Docker (que vuelve a correr las pruebas) y le hace la prueba de humo. Si una etapa falla, las siguientes no corren y el PR queda en rojo.
+
+**Sin internet:** después de la primera visita, la app funciona completa sin conexión. El service worker guarda todos sus archivos, y `tests/sin-internet.test.js` falla si alguien agrega un archivo y olvida ponerlo en la lista de la caché.
+
+## Uso de IA en el desarrollo
+
+La app no usa IA: el juicio de C1 a C4 es siempre humano (RN2, RNF-04). El equipo sí usó un asistente de IA para programar, revisar y documentar. [docs/uso-de-ia.md](docs/uso-de-ia.md) dice qué generó, cómo se verificó (pruebas, mutación, Chromium y revisión del equipo) y qué hubo que corregir.
 
 ## Banco de preguntas
 
@@ -191,7 +227,7 @@ Proyecto del ramo Ingeniería de Software, Universidad Alberto Hurtado, 2026.
 1. Clonar el repositorio: `git clone https://github.com/6MarkRyzer9/peh-toolkit.git`
 2. Crear una rama por tarea: `git checkout -b nombre-de-la-tarea`
 3. Hacer commits pequeños y abrir un *pull request* hacia `main` para que otra persona lo revise.
-4. Antes de subir, correr las pruebas: `node --test`
+4. Antes de subir, correr las pruebas: `npm test` (y `npm run lint` si cambiaste código)
 5. El estado del proyecto (lo hecho, lo pendiente y el siguiente paso) está en [PROGRESO.md](PROGRESO.md).
 
 Los requisitos viven en `docs/Hito2_SRS_PEH_Toolkit_v2.1.pdf` y las reglas de trabajo en [CLAUDE.md](CLAUDE.md).
