@@ -11,6 +11,11 @@ service worker ni pantalla:
   7. Sin internet: con la red cortada, la app carga y evalúa.
   8. Latencia de las operaciones del dominio (< 100 ms).
   9. Sin errores en la consola.
+ 10. Respuesta del evaluado (RF-14): las tres pestañas, el guardado en
+     IndexedDB, el aviso anti-PII que impide guardar y cerrar, la respuesta
+     en el resultado y como última columna del CSV. La voz usa un
+     reconocimiento falso inyectado en la página (sin micrófono), y la foto,
+     una imagen generada, sin OCR instalado (debe ofrecer escribir a mano).
 
 Uso (con la app servida en BASE_URL, por defecto http://127.0.0.1:8765):
     python3 -m http.server 8765 &
@@ -18,6 +23,7 @@ Uso (con la app servida en BASE_URL, por defecto http://127.0.0.1:8765):
 Requiere: pip install playwright && playwright install chromium
 """
 
+import base64
 import json
 import os
 import sys
@@ -27,6 +33,22 @@ from playwright.sync_api import sync_playwright
 
 BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8765").rstrip("/") + "/"
 resultados = []
+
+# Reconocimiento de voz falso: «oye» una frase y termina al detenerlo.
+VOZ_FALSA = """
+window.SpeechRecognition = class {
+  start() {
+    setTimeout(() => this.onresult?.({ resultIndex: 0, results: [
+      Object.assign([{ transcript: 'dictado de prueba' }], { isFinal: true }) ] }), 100);
+  }
+  stop() { setTimeout(() => this.onend?.(), 10); }
+};
+"""
+
+# PNG de 1×1 píxel para la pestaña «Foto / Escaneo».
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
 
 
 def comprobar(nombre, condicion, detalle=""):
@@ -67,10 +89,104 @@ def evaluar(pagina, marcas, codigo=None):
     return time.perf_counter() - inicio
 
 
+def esperar(condicion, segundos=10):
+    """Espera sin evaluar texto como JavaScript: la CSP de la página lo prohíbe."""
+    limite = time.perf_counter() + segundos
+    while not condicion():
+        if time.perf_counter() > limite:
+            raise TimeoutError("la condición no se cumplió a tiempo")
+        time.sleep(0.05)
+
+
+def respuesta_guardada(pagina):
+    sesiones = json.loads(leer_indexeddb(pagina).get("peh.sesiones", "[]"))
+    abiertas = [s for s in sesiones if s["estado"] == "abierta"]
+    return abiertas[-1].get("respuestaRegistrada") if abiertas else None
+
+
+def verificar_respuesta(pagina):
+    pagina.click("#boton-crear")
+    pagina.wait_for_selector("#pantalla-sesion:not(.oculto)")
+    comprobar(
+        "respuesta: pestaña «Escrita» activa al abrir",
+        pagina.get_attribute("#pestana-escrita", "aria-selected") == "true",
+    )
+
+    pagina.fill("#respuesta-registrada", "Explicó la premisa y su conclusión")
+    pagina.wait_for_timeout(700)
+    comprobar("respuesta escrita guardada en IndexedDB", respuesta_guardada(pagina) == "Explicó la premisa y su conclusión")
+
+    pagina.focus("#pestana-escrita")
+    pagina.keyboard.press("ArrowRight")
+    comprobar(
+        "pestañas con flechas: → abre «Foto / Escaneo»",
+        pagina.get_attribute("#pestana-foto", "aria-selected") == "true" and pagina.is_visible("#panel-foto"),
+    )
+    pagina.set_input_files("#respuesta-imagen", {"name": "respuesta.png", "mimeType": "image/png", "buffer": PNG})
+    comprobar("foto: muestra la vista previa", pagina.is_visible("#respuesta-vista-previa"))
+    pagina.click("#boton-extraer-texto")
+    esperar(lambda: "a mano" in pagina.text_content("#estado-respuesta-proceso"))
+    comprobar(
+        "foto sin OCR instalado: avisa y deja escribir a mano",
+        pagina.input_value("#respuesta-registrada") == "Explicó la premisa y su conclusión",
+        pagina.text_content("#estado-respuesta-proceso"),
+    )
+
+    pagina.click("#pestana-voz")
+    pagina.click("#boton-dictar")
+    comprobar("voz: el botón pasa a «Detener dictado»", pagina.text_content("#boton-dictar") == "Detener dictado")
+    pagina.wait_for_timeout(300)
+    pagina.click("#boton-dictar")
+    esperar(lambda: pagina.text_content("#boton-dictar") == "Dictar")
+    comprobar(
+        "voz: la transcripción se suma al campo y se guarda",
+        respuesta_guardada(pagina) == "Explicó la premisa y su conclusión\n\ndictado de prueba",
+        repr(respuesta_guardada(pagina)),
+    )
+
+    pagina.click("#pestana-escrita")
+    pagina.fill("#respuesta-registrada", "Su RUT es 12.345.678-5")
+    pagina.wait_for_timeout(700)
+    comprobar(
+        "respuesta con RUT: aviso visible y no se guarda (RN5)",
+        "RUT" in pagina.text_content("#aviso-respuesta-pii") and "dictado de prueba" in (respuesta_guardada(pagina) or ""),
+    )
+    for criterio in ("C1", "C2", "C3", "C4"):
+        pagina.click(f'.criterio[data-criterio="{criterio}"] .boton-marca[data-valor="1"]')
+    avisos = []
+    pagina.once("dialog", lambda d: (avisos.append(d.message), d.accept()))
+    pagina.click("#boton-cerrar")
+    pagina.wait_for_timeout(300)
+    comprobar(
+        "respuesta con RUT: no deja cerrar la sesión",
+        pagina.is_visible("#pantalla-sesion") and avisos and "no está guardada" in avisos[0],
+    )
+
+    pagina.fill("#respuesta-registrada", "=SUMA(A1) respuesta final")
+    pagina.once("dialog", lambda d: d.accept())
+    pagina.click("#boton-cerrar")
+    pagina.wait_for_selector("#pantalla-resultado:not(.oculto)")
+    comprobar(
+        "resultado: muestra la respuesta registrada",
+        pagina.text_content("#resultado-respuesta-texto") == "=SUMA(A1) respuesta final",
+    )
+    with pagina.expect_download() as descarga:
+        pagina.click("#boton-exportar-csv")
+    lineas = open(descarga.value.path(), encoding="utf-8-sig", newline="").read().split("\r\n")
+    comprobar(
+        "CSV: respuesta en la última columna, neutralizada contra fórmulas",
+        lineas[0].endswith(";respuesta_registrada") and lineas[-1].endswith(";'=SUMA(A1) respuesta final"),
+        lineas[-1][-40:],
+    )
+    pagina.click("#boton-nueva-sesion")
+    pagina.wait_for_selector("#pantalla-crear:not(.oculto)")
+
+
 def main():
     with sync_playwright() as p:
         navegador = p.chromium.launch()
         contexto = navegador.new_context(viewport={"width": 360, "height": 780}, accept_downloads=True)
+        contexto.add_init_script(VOZ_FALSA)
         pagina = contexto.new_page()
         errores = []
         pagina.on("console", lambda m: errores.append(m.text) if m.type == "error" else None)
@@ -142,6 +258,9 @@ def main():
         comprobar("código con RUT: aviso visible", "parece un RUT" in aviso, aviso)
         pagina.click("#boton-otro-codigo")
         comprobar("«Otro código» lo reemplaza y habilita crear", pagina.is_enabled("#boton-crear"))
+
+        # 10. Respuesta del evaluado (RF-14).
+        verificar_respuesta(pagina)
 
         # 8. Latencia del dominio, en el navegador.
         latencia = pagina.evaluate(

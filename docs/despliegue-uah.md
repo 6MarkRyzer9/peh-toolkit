@@ -92,7 +92,7 @@ Para volver atrás, se hace lo mismo con la etiqueta anterior. Las sesiones de l
 git checkout v1.1.0
 node --test                                    # las pruebas deben pasar antes de publicar
 mkdir -p publicar
-cp -r index.html manifest.webmanifest service-worker.js css js data iconos publicar/
+cp -r index.html manifest.webmanifest service-worker.js css js data iconos vendor publicar/
 printf '{"version":"1.1.0"}\n' > publicar/version.json
 ```
 

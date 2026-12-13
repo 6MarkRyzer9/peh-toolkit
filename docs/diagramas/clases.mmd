@@ -15,6 +15,7 @@ classDiagram
     +criteriosFallidos: Array~string~
     +justificaciones: C1..C4 → código
     +versionCatalogo: number
+    +respuestaRegistrada: string/null
   }
   class Veredicto {
     <<valor · motor.js>>
@@ -50,6 +51,11 @@ classDiagram
     +marcar(criterio, valor)
     +intentarCerrar()
   }
+  class PantallaRespuesta {
+    <<pantallas/respuesta.js · RF-14>>
+    +abrirRespuesta(sesion)
+    +guardarAhora() boolean
+  }
   class ServicioEvaluacion {
     <<Facade · servicio-evaluacion.js>>
     +veredictoProvisional(sesion) Veredicto
@@ -65,6 +71,7 @@ classDiagram
     -almacenamiento: AlmacenClaveValor
     +crearSesion(datos) Sesion
     +guardarMarca(id, c, v) Sesion
+    +guardarRespuesta(id, texto) Sesion
     +cerrarSesion(id, esperado) Sesion
     +confirmarGuardado() Promise
     +usarAlmacenamiento(a)
@@ -85,6 +92,21 @@ classDiagram
     <<privacidad.js>>
     +detectarDatoPersonal(texto) string
     +digitoVerificador(cuerpo) string
+  }
+
+  %% ---------- Respuesta del evaluado (RF-14) ----------
+  class IProcesadorRespuesta {
+    <<interface · Strategy · procesadores.js>>
+    +modo: escrita/foto/voz
+    +disponible() boolean
+    +procesar(entrada, opciones) Promise
+  }
+  class TextoStrategy
+  class ImagenOcrStrategy {
+    -cargarReconocedor
+  }
+  class VozTranscripcionStrategy {
+    -ClaseReconocimiento
   }
 
   %% ---------- Persistencia ----------
@@ -129,6 +151,9 @@ classDiagram
   PantallaSesion "1" ..> "1" ServicioEvaluacion : usa
   PantallaSesion "1" --> "0..1" Sesion : muestra la activa
   PantallaSesion "1" --> "0..1" PlantillaPregunta : sugiere
+  PantallaSesion "1" --> "1" PantallaRespuesta : abre y guarda antes de cerrar
+  PantallaRespuesta "1" ..> "3" IProcesadorRespuesta : una por pestaña
+  PantallaRespuesta "1" ..> "1" Almacen : guardarRespuesta
   ServicioEvaluacion "1" ..> "1" Motor : usa
   ServicioEvaluacion "1" ..> "1" Almacen : usa
   Motor "1" ..> "1" Veredicto : crea
@@ -142,6 +167,10 @@ classDiagram
   EstadoSesion <|-- Abierta
   EstadoSesion <|-- Pausada
   EstadoSesion <|-- Cerrada
+  IProcesadorRespuesta <|.. TextoStrategy
+  IProcesadorRespuesta <|.. ImagenOcrStrategy
+  IProcesadorRespuesta <|.. VozTranscripcionStrategy
+  IProcesadorRespuesta ..> Privacidad : RN5
   AlmacenClaveValor <|.. AlmacenamientoPersistente
   AlmacenClaveValor <|.. localStorage
   AlmacenClaveValor <|.. AlmacenamientoEnMemoria

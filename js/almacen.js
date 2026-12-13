@@ -9,6 +9,11 @@ import { CRITERIOS, calcularVeredicto } from './motor.js';
 import { estadoDe } from './estados-sesion.js';
 import { fechaHoraLocal, diaLocal } from './fechas.js';
 import { detectarDatoPersonal } from './privacidad.js';
+import {
+  normalizarRespuesta,
+  avisoDatoPersonal,
+  LIMITE_RESPUESTA,
+} from './respuesta/procesadores.js';
 
 const CLAVE_SESIONES = 'peh.sesiones';
 const CLAVE_ACTIVA = 'peh.sesionActiva';
@@ -113,6 +118,8 @@ export function crearSesion({ contexto, codigoEvaluado }) {
     // criterio «no evaluable», y la versión del catálogo de donde viene.
     justificaciones: { C1: null, C2: null, C3: null, C4: null },
     versionCatalogo: null,
+    // Respuesta del evaluado (RF-14). Las sesiones anteriores no la tienen.
+    respuestaRegistrada: null,
   };
 
   const sesiones = leerSesiones();
@@ -236,6 +243,33 @@ function ponerJustificacion(sesion, criterio, codigo, versionCatalogo) {
   sesion.justificaciones ??= { C1: null, C2: null, C3: null, C4: null };
   sesion.justificaciones[criterio] = codigo;
   sesion.versionCatalogo = versionCatalogo;
+}
+
+// Respuesta del evaluado (RF-14): un texto opcional, escrito, extraído de una
+// foto o dictado (respuesta/procesadores.js). Solo con la sesión abierta, y
+// al cerrar queda inmutable con las marcas (RN4). RN5 ampliada: no se guarda
+// si contiene un RUT, un correo o un teléfono. Un texto vacío la borra.
+// Nunca influye en el veredicto: el motor solo lee C1 a C4.
+export function guardarRespuesta(idSesion, texto) {
+  if (texto !== null && typeof texto !== 'string') {
+    throw new Error('La respuesta debe ser un texto');
+  }
+  if (String(texto ?? '').trim().length > LIMITE_RESPUESTA) {
+    throw new Error(`La respuesta supera los ${LIMITE_RESPUESTA} caracteres`);
+  }
+  const limpio = normalizarRespuesta(texto);
+  const aviso = avisoDatoPersonal(limpio);
+  if (aviso) {
+    throw new Error(aviso);
+  }
+
+  const sesiones = leerSesiones();
+  const sesion = buscarSesion(sesiones, idSesion);
+  exigirAbierta(sesion);
+
+  sesion.respuestaRegistrada = limpio === '' ? null : limpio;
+  escribirSesiones(sesiones);
+  return copiar(sesion);
 }
 
 // Las marcas y sus causas se cambian solo con la sesión abierta: una cerrada

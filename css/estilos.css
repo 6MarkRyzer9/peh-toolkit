@@ -11,6 +11,28 @@
   --sombra-clara: #ffffff;
   --sombra-oscura: #c9d1dc;
   --radio: 16px;
+
+  /* Del rediseño del equipo (PETH2), llevado a la paleta neumórfica: tintes
+     suaves por estado y por contexto. Contraste del texto sobre su tinte,
+     4,5:1 o más (calculado): tinta de cumple 5,5:1, no cumple 4,6:1,
+     no evaluable 5,4:1, acento 5,4:1 y contextos entre 5,1:1 y 5,8:1. */
+  --acento-tinta: #2f5f92;
+  --acento-tinte: #e1e9f3;
+  --cumple-tinta: #276b43;
+  --cumple-tinte: #e4f1e8;
+  --no-cumple-tinte: #f7e6e3;
+  --no-evaluable: #8a5410;
+  --no-evaluable-tinte: #f7eedc;
+  --no-evaluable-borde: #c98a1e;
+  --aula: #24688f;
+  --aula-tinte: #e1eef5;
+  --catedra: #4a51a3;
+  --catedra-tinte: #e8e9f6;
+  --rrhh: #6a4aa3;
+  --rrhh-tinte: #eee8f6;
+  --hundido: inset 3px 3px 6px var(--sombra-oscura), inset -3px -3px 6px var(--sombra-clara);
+  --resorte: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --suave: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 * {
@@ -79,15 +101,40 @@ h1 {
   cursor: pointer;
 }
 
+/* Cada contexto tiene su color (del rediseño): el elegido se hunde, como
+   siempre, y además se tiñe con el color de su contexto. El radio marcado y
+   el peso del texto lo dicen también sin color (RNF-14). */
+.opcion {
+  --color-contexto: var(--acento);
+  --tinte-contexto: var(--acento-tinte);
+}
+
+.opcion:has(input[value="aula"]) {
+  --color-contexto: var(--aula);
+  --tinte-contexto: var(--aula-tinte);
+}
+
+.opcion:has(input[value="catedra"]) {
+  --color-contexto: var(--catedra);
+  --tinte-contexto: var(--catedra-tinte);
+}
+
+.opcion:has(input[value="rrhh"]) {
+  --color-contexto: var(--rrhh);
+  --tinte-contexto: var(--rrhh-tinte);
+}
+
 .opcion input {
   width: 20px;
   height: 20px;
-  accent-color: var(--acento);
+  accent-color: var(--color-contexto);
 }
 
 .opcion:has(input:checked) {
+  font-weight: 600;
+  background: var(--tinte-contexto);
   box-shadow: inset 4px 4px 8px var(--sombra-oscura), inset -4px -4px 8px var(--sombra-clara);
-  outline: 2px solid var(--acento);
+  outline: 2px solid var(--color-contexto);
 }
 
 input[type="text"],
@@ -179,14 +226,25 @@ button:disabled {
   gap: 12px;
 }
 
-/* Letra monoespaciada y separada, para leerlo o dictarlo sin confusiones. */
+/* Letra monoespaciada y separada, para leerlo o dictarlo sin confusiones.
+   Va en una cápsula hundida con el tinte del acento (idea del rediseño, con
+   el relieve neumórfico): se distingue del resto de la tarjeta de un vistazo. */
 .codigo-valor {
-  display: block;
-  margin-top: 4px;
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 14px;
   font-family: ui-monospace, Consolas, monospace;
   font-size: 1.6rem;
   font-weight: 700;
   letter-spacing: 0.12em;
+  color: var(--acento-tinta);
+  background: var(--acento-tinte);
+  border-radius: 12px;
+  box-shadow: var(--hundido);
+}
+
+.codigo-valor:empty {
+  display: none;
 }
 
 /* Pantalla de sesión */
@@ -218,6 +276,21 @@ button:disabled {
   font-weight: 600;
 }
 
+/* Su etiqueta va en una píldora hundida con el tinte del acento. */
+.pregunta-marco .pregunta-tipo {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+  color: var(--acento-tinta);
+  background: var(--acento-tinte);
+  border-radius: 999px;
+  box-shadow: var(--hundido);
+}
+
+.pregunta-marco #pregunta-marco-texto {
+  display: block;
+}
+
 .pregunta-acciones {
   display: flex;
   gap: 10px;
@@ -247,8 +320,40 @@ textarea:focus-visible {
   outline-offset: 2px;
 }
 
+/* Criterio C1–C4: la tarjeta toma el color de su marca (del rediseño), con
+   el relieve neumórfico de siempre. Verde = cumple, rojo = no cumple, ámbar
+   = no evaluable. El texto del estado lo dice también sin color (RNF-14), y
+   el borde izquierdo es el mismo de «Falló» en el resultado. */
 .criterio {
   margin-bottom: 12px;
+  border-left: 6px solid transparent;
+}
+
+.criterio:has(.boton-marca[data-valor="1"][aria-pressed="true"]) {
+  background: var(--cumple-tinte);
+  border-left-color: var(--cumple);
+}
+
+.criterio:has(.boton-marca[data-valor="0"][aria-pressed="true"]) {
+  background: var(--no-cumple-tinte);
+  border-left-color: var(--no-cumple);
+}
+
+.criterio:has([data-familia="noEvaluable"]:not(.oculto) .boton-causa[aria-pressed="true"]) {
+  background: var(--no-evaluable-tinte);
+  border-left-color: var(--no-evaluable-borde);
+}
+
+.criterio:has(.boton-marca[data-valor="1"][aria-pressed="true"]) .criterio-estado {
+  color: var(--cumple-tinta);
+}
+
+.criterio:has(.boton-marca[data-valor="0"][aria-pressed="true"]) .criterio-estado {
+  color: var(--no-cumple);
+}
+
+.criterio:has([data-familia="noEvaluable"]:not(.oculto) .boton-causa[aria-pressed="true"]) .criterio-estado {
+  color: var(--no-evaluable);
 }
 
 .criterio-fila {
@@ -276,8 +381,10 @@ textarea:focus-visible {
 .criterio-estado {
   display: block;
   margin-top: 4px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--texto-suave);
 }
 
@@ -397,6 +504,13 @@ textarea:focus-visible {
   font-weight: 600;
   box-shadow: inset 4px 4px 8px var(--sombra-oscura), inset -4px -4px 8px var(--sombra-clara);
   outline: 2px solid var(--acento);
+}
+
+/* La causa elegida dentro de «No evaluable» va en ámbar, como su tarjeta. */
+[data-familia="noEvaluable"] .boton-causa[aria-pressed="true"] {
+  color: var(--no-evaluable);
+  background: var(--no-evaluable-tinte);
+  outline-color: var(--no-evaluable-borde);
 }
 
 /* El ✓ es solo visual: el lector de pantalla ya anuncia «presionado». */
@@ -618,11 +732,17 @@ textarea:focus-visible {
   font-weight: 600;
 }
 
-/* Aviso si falta el marco: como el de «no evaluable», con el color del
-   texto y no con el suave, para que se lea. */
+/* Aviso si falta el marco, si el código parece un dato personal o si la
+   respuesta tiene un RUT: recuadro hundido en ámbar (del rediseño), con su
+   texto oscuro para que se lea. */
 .aviso-marco {
   margin: 8px 0 0;
+  padding: 8px 12px;
   font-size: 0.9rem;
+  color: var(--no-evaluable);
+  background: var(--no-evaluable-tinte);
+  border-radius: 12px;
+  box-shadow: var(--hundido);
 }
 
 /* Pantalla «Banco de preguntas» (RF-13) */
@@ -683,6 +803,171 @@ code {
   font-size: 0.9em;
 }
 
+/* Respuesta del evaluado (RF-14). Las pestañas son un control segmentado
+   neumórfico: un riel hundido y la pestaña activa en relieve, con el texto
+   del acento y en negrita, para no depender del color (RNF-14). */
+.respuesta {
+  margin-bottom: 16px;
+}
+
+.respuesta .titulo-tarjeta {
+  margin-bottom: 12px;
+}
+
+.pestanas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 12px;
+  border-radius: var(--radio);
+  box-shadow: var(--hundido);
+}
+
+.pestana {
+  min-height: 44px;
+  padding: 8px 4px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--texto-suave);
+  background: transparent;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.pestana[aria-selected="true"] {
+  font-weight: 700;
+  color: var(--acento-tinta);
+  background: var(--superficie);
+  box-shadow: 3px 3px 6px var(--sombra-oscura), -3px -3px 6px var(--sombra-clara);
+}
+
+.panel-respuesta {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.panel-respuesta .ayuda {
+  margin: 0;
+}
+
+/* El campo de archivo queda accesible al teclado y al lector de pantalla;
+   se ve su etiqueta, con forma de botón suave. */
+.visualmente-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.boton-archivo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 20px;
+  font-weight: 600;
+  color: var(--acento);
+  background: var(--superficie);
+  border-radius: var(--radio);
+  box-shadow: 4px 4px 8px var(--sombra-oscura), -4px -4px 8px var(--sombra-clara);
+  cursor: pointer;
+}
+
+.panel-respuesta:has(.visualmente-oculto:focus-visible) .boton-archivo {
+  outline: 3px solid var(--acento);
+  outline-offset: 2px;
+}
+
+.vista-previa {
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow: var(--hundido);
+}
+
+/* Dictando: rojo con texto blanco; «Detener dictado» lo dice con palabras. */
+#boton-dictar[aria-pressed="true"] {
+  background: var(--no-cumple);
+  box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.estado-proceso {
+  min-height: 1.5em;
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--acento-tinta);
+}
+
+.estado-proceso:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.etiqueta-respuesta {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+#respuesta-registrada {
+  min-height: 112px;
+  margin-bottom: 0;
+}
+
+#respuesta-registrada[aria-invalid="true"] {
+  outline: 2px solid var(--no-evaluable-borde);
+}
+
+.estado-guardado:empty {
+  display: none;
+}
+
+/* En el resultado, el texto conserva sus saltos de línea. */
+.respuesta-cerrada {
+  margin-bottom: 16px;
+}
+
+.respuesta-texto {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Los cambios de color (marcar, elegir contexto, cambiar de pestaña) se
+   funden con una curva suave; nada se mueve si se pide reducir movimiento. */
+@media (prefers-reduced-motion: no-preference) {
+  .criterio,
+  .opcion,
+  .pestana,
+  .boton-marca,
+  .boton-causa {
+    transition:
+      background-color 200ms var(--suave),
+      border-color 200ms var(--suave),
+      color 200ms var(--suave);
+  }
+
+  #boton-dictar[aria-pressed="true"] {
+    animation: grabando 1.6s ease-in-out infinite;
+  }
+
+  @keyframes grabando {
+    50% {
+      box-shadow: inset 3px 3px 6px rgba(0, 0, 0, 0.25), 0 0 0 6px rgba(179, 66, 58, 0.25);
+    }
+  }
+}
+
 /* Comportamiento táctil (inspirado en Liquid Glass): js/tactil.js anima con
    resortes las variables de abajo solo mientras se toca. Si no tienen valor
    (en reposo), todo se ve exactamente igual que el diseño original. */
@@ -723,13 +1008,14 @@ button.superficie-tactil {
   pointer-events: none;
 }
 
-/* Brillo del borde al elegir un contexto (color de acento); se apaga solo. */
+/* Brillo del borde al elegir un contexto, del color de ese contexto; se
+   apaga solo. */
 .opcion.superficie-tactil::before {
   content: "";
   position: absolute;
   inset: -3px;
   border-radius: calc(var(--radio) + 3px);
-  box-shadow: 0 0 0 2px rgba(59, 110, 165, 0.35), 0 0 16px rgba(59, 110, 165, 0.45);
+  box-shadow: 0 0 0 2px var(--color-contexto), 0 0 16px var(--color-contexto);
   opacity: var(--halo, 0);
   pointer-events: none;
 }

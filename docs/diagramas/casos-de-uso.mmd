@@ -13,6 +13,7 @@ flowchart LR
   CU10(["CU-10 Consultar historial"])
   CU11(["CU-11 Exportar CSV o JSON"])
   CU12(["CU-12 Administrar banco"])
+  CU13(["CU-13 Registrar respuesta<br/>escrita · foto · voz"])
   E --- CU01
   E --- CU02
   E --- CU04
@@ -20,6 +21,7 @@ flowchart LR
   E ---- CU07
   E ---- CU10
   E ---- CU11
+  E --- CU13
   A ---- CU12
   CU03 -. «extend» .-> CU02
   CU05 -. «extend» .-> CU04

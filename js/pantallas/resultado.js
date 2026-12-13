@@ -63,6 +63,7 @@ export async function mostrarResultado(sesion) {
   document.querySelector('#resultado-marcas').textContent = CRITERIOS.map(
     (criterio) => `${criterio} = ${sesion.marcas[criterio]}`,
   ).join('  ·  ');
+  pintarRespuesta(sesion.respuestaRegistrada);
 
   // Micro-guía (CU-09) y texto de la causa (punto 2.1) de cada criterio
   // fallido. Si un archivo no carga, se muestran igual los criterios: sin la
@@ -76,6 +77,13 @@ export async function mostrarResultado(sesion) {
     tarjetaFallido(criterio, sesion.justificaciones?.[criterio], microguias, catalogo),
   );
   document.querySelector('#lista-fallidos').replaceChildren(...tarjetas);
+}
+
+// Respuesta del evaluado (RF-14), solo si se registró. textContent: el texto
+// es libre y nunca se interpreta como HTML.
+function pintarRespuesta(respuesta) {
+  document.querySelector('#resultado-respuesta-texto').textContent = respuesta ?? '';
+  document.querySelector('#resultado-respuesta').classList.toggle('oculto', !respuesta);
 }
 
 function avisarEnConsola(error) {

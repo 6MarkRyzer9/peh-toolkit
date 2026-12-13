@@ -8,14 +8,20 @@ Las versiones siguen [SemVer](https://semver.org/lang/es/) (MAYOR.MENOR.PARCHE):
 
 La versión vive en `package.json`. La misma aparece en «Acerca de», en `.env.example` (`APP_VERSION`) y como primera entrada de este archivo; `tests/version.test.js` revisa que coincidan. Cada versión publicada lleva su etiqueta en Git (`v1.0.0`, `v1.1.0`), y el servidor de la UAH se despliega siempre desde una etiqueta (`docs/despliegue-uah.md`).
 
-## [1.1.0] - 2026-12-12
+## [1.1.0] - 2026-12-13
 
-Entrega final del Hito 3. Las sesiones de la 1.0 siguen funcionando: al abrir la 1.1 por primera vez se copian solas a IndexedDB, y la exportación mantiene sus columnas.
+Entrega final del Hito 3. Las sesiones de la 1.0 siguen funcionando: al abrir la 1.1 por primera vez se copian solas a IndexedDB, y la exportación mantiene sus columnas (las nuevas van al final).
 
 ### Agregado
 
 - Datos en **IndexedDB**, como pide la ERS (§3.3.2), con migración automática desde `localStorage` y respaldo a `localStorage` o a memoria si el navegador bloquea IndexedDB.
 - Detección de RUT, teléfono y correo en el código del evaluado (RN5).
+- **Respuesta del evaluado (RF-14), ampliación de alcance pendiente de aprobación del cliente** (`docs/cambio-alcance-rf14.md`):
+  - pestañas Escrita, Foto / Escaneo (OCR local con Tesseract.js, que se instala aparte) y Oral / Voz (Web Speech API, que en Chrome y Edge usa internet y lo advierte), con un único texto editable;
+  - no se guarda si tiene un RUT, un correo o un teléfono (RN5), queda fija al cerrar (RN4) y nunca entra en el veredicto (RN1);
+  - columna `respuesta_registrada` al final de la exportación;
+  - patrón Strategy (`IProcesadorRespuesta`), con dobles de prueba para el OCR y la voz.
+- Política de seguridad de contenido (CSP) en `index.html` y en `deploy/nginx.conf`: todo del propio sitio.
 - Patrones de diseño (`docs/arquitectura.md`):
   - State, para el ciclo de vida de la sesión;
   - Adapter, para IndexedDB detrás de la interfaz de `localStorage`;
@@ -45,11 +51,13 @@ Entrega final del Hito 3. Las sesiones de la 1.0 siguen funcionando: al abrir la
 
 - El veredicto lo calcula siempre el almacén al cerrar (RN1). La pantalla ya no lo entrega.
 - `validarBanco` y `validarJustificaciones` divididas en funciones más chicas (complejidad de 10 o menos), sin cambiar sus mensajes.
+- Diseño: el neumórfico del prototipo se combina con el rediseño del equipo. Toma sus tintes por estado (la tarjeta de cada criterio se tiñe de verde, rojo o ámbar según su marca) y por contexto (aula, cátedra y RRHH), el código del evaluado en cápsula, el marco como etiqueta y los avisos en ámbar. Conserva el fondo, el relieve, la tipografía y los botones.
 
 ### Corregido
 
 - Un código escrito a mano que era un RUT o un celular sin puntos pasaba la validación de «letras y números».
 - Un formato de exportación con un nombre heredado de JavaScript (`toString`) daba un error confuso. Ahora dice «formato desconocido».
+- Inyección de fórmulas: un texto exportado que empieza con `=`, `+`, `-`, `@`, tabulación o retorno de carro sale con un apóstrofo delante, para que Excel no lo ejecute.
 
 ## [1.0.0] - 2026-12-10
 

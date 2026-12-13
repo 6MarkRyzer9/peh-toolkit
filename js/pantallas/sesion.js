@@ -15,6 +15,8 @@
 // La pregunta muestra su marco (punto 2.3) bajo el texto, para decirlo en
 // voz alta. «Editar» y «Agregar» tienen un campo «Marco» que avisa, sin
 // bloquear, si queda vacío: sin marco no se puede resolver C3.
+// La sección «Respuesta del evaluado» (RF-14) vive en pantallas/respuesta.js;
+// aquí solo se abre con la sesión y se guarda antes de pausar o cerrar.
 
 import { CRITERIOS } from '../motor.js';
 import {
@@ -40,6 +42,7 @@ import {
 import { generarJson, descargarArchivo } from '../exportar.js';
 import { activarCopiar } from '../codigo.js';
 import { NOMBRES_CONTEXTO } from './crear-sesion.js';
+import { iniciarRespuesta, abrirRespuesta, guardarAhora, soltarRespuesta } from './respuesta.js';
 
 export const NOMBRES_CRITERIOS = {
   C1: 'Apropiación del Lenguaje',
@@ -71,6 +74,11 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
   avisarPausa = alPausar;
   avisarCierre = alCerrar;
   construirCriterios();
+  iniciarRespuesta({
+    alCambiar: (actualizada) => {
+      sesion = actualizada;
+    },
+  });
 
   // Opciones del tipo Lipman para «Agregar», tomadas de banco.js para no
   // repetir la lista en el HTML.
@@ -209,6 +217,12 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
     if (!sesion) {
       return;
     }
+    if (!guardarAhora()) {
+      window.alert(
+        'La respuesta del evaluado no está guardada: corrige lo que indica el aviso o bórrala antes de pausar.',
+      );
+      return;
+    }
     try {
       pausarSesion(sesion.id);
     } catch (error) {
@@ -216,6 +230,7 @@ export function iniciarPantallaSesion({ alPausar, alCerrar }) {
       return;
     }
     sesion = null;
+    soltarRespuesta();
     avisarPausa();
   });
 }
@@ -233,6 +248,7 @@ export function abrirSesion(nueva) {
   sesion = nueva;
   eligiendoNoEvaluable.clear();
   pintar();
+  abrirRespuesta(nueva);
   prepararPreguntas();
 }
 
@@ -410,6 +426,14 @@ async function intentarCerrar() {
   if (!veredictoProvisional(sesion).completo) {
     return;
   }
+  // La respuesta del evaluado se cierra con la sesión (RN4): no se cierra si
+  // quedó sin guardar, por ejemplo porque tiene un RUT (RN5).
+  if (!guardarAhora()) {
+    window.alert(
+      'La respuesta del evaluado no está guardada: corrige lo que indica el aviso o bórrala antes de cerrar.',
+    );
+    return;
+  }
   const seguro = window.confirm(
     'Se calculará el veredicto y el registro no se podrá modificar. ¿Cerrar la sesión?',
   );
@@ -434,6 +458,7 @@ async function intentarCerrar() {
     cerrando = false;
   }
   sesion = null;
+  soltarRespuesta();
   avisarCierre(cerrada);
 }
 

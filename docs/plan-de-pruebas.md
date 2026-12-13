@@ -4,7 +4,7 @@ Versión 1.1.0. Este plan sigue el formato del taller de la sesión 14:
 
 - niveles y técnicas de prueba;
 - criterios de entrada y de salida;
-- casos de prueba (CP-01 a CP-24);
+- casos de prueba (CP-01 a CP-29);
 - métricas con umbral, y cómo interpretarlas.
 
 Cada caso apunta a la prueba automática que lo verifica. Así, «pasa» o «falla» no depende de quien lo mire.
@@ -13,7 +13,7 @@ Cada caso apunta a la prueba automática que lo verifica. Así, «pasa» o «fal
 
 | Nivel | Qué verifica | Herramienta | Dónde |
 |---|---|---|---|
-| **Unitario** | Cada módulo de lógica por separado: motor, estados, almacén, privacidad, exportación, banco, fechas, código y resorte | `node --test`, sin dependencias | `tests/*.test.js` |
+| **Unitario** | Cada módulo de lógica por separado: motor, estados, almacén, privacidad, exportación, banco, fechas, código, resorte y las estrategias de respuesta (con dobles de OCR y de reconocimiento de voz) | `node --test`, sin dependencias | `tests/*.test.js` |
 | **Integración** | Los módulos reales juntos, en el orden en que los usan las pantallas: almacén sobre el adaptador de IndexedDB, estados, fachada con el motor, catálogo real y exportación | `node --test` | `tests/integracion.test.js`, `tests/servicio-evaluacion.test.js` |
 | **Sistema** | La app completa en un navegador real: IndexedDB, migración, cierre, exportación, modo sin internet, tiempos y consola sin errores | Playwright con Chromium | `scripts/verificar-navegador.py` |
 | **Humo** | La imagen Docker publicada responde: `/health`, la página, los módulos y la versión | Node | `scripts/smoke.mjs` (en el CI) |
@@ -26,7 +26,8 @@ Cada caso apunta a la prueba automática que lo verifica. Así, «pasa» o «fal
 - **Tabla de decisión:** las 16 combinaciones de 1 y 0 de la regla conjuntiva (RN1), más los casos con criterios sin evaluar (RN3).
 - **Transición de estados:** la tabla completa de 3 estados × 5 operaciones (`tests/estados-sesion.test.js`).
 - **Casos de uso:** flujo principal y alternativos de CU-07 (cerrar), incluido el almacenamiento lleno (6a).
-- **Mutación:** 12 errores introducidos a propósito en las reglas de negocio (`scripts/mutantes.mjs`).
+- **Dobles de prueba:** las estrategias de RF-14 reciben el OCR y la clase de reconocimiento de voz por el constructor; las pruebas les pasan dobles, así que corren en Node sin cámara, micrófono ni internet.
+- **Mutación:** 16 errores introducidos a propósito en las reglas de negocio (`scripts/mutantes.mjs`).
 
 ## 2. Criterios de entrada y de salida
 
@@ -40,7 +41,7 @@ Cada caso apunta a la prueba automática que lo verifica. Así, «pasa» o «fal
 
 ### Salida (cuándo un cambio se puede integrar en `main`)
 
-- Las **176 pruebas** pasan (`npm test`), sin pruebas omitidas.
+- Las **204 pruebas** pasan (`npm test`), sin pruebas omitidas.
 - Se cumplen las **3 métricas** de la sección 4, y el pipeline queda en verde.
 - La mutación no deja vivo ningún error de las reglas RN1, RN3, RN4 ni RN5.
 - Si el cambio se ve en la app, se revisó a 360 px sin desplazamiento horizontal ni errores en la consola, y también **sin internet**.
@@ -78,6 +79,11 @@ Si falla una prueba de las reglas que no se rompen (RN1 a RN5) o el modo sin int
 | CP-22 | RNF-06, HU-06 | Sistema | Caso de uso | Sin internet: recargar, evaluar y cerrar | La app carga desde la caché y cierra con su veredicto | `verificar-navegador.py` › «sin internet: carga, evalúa y cierra» |
 | CP-23 | RNF-01 | Sistema | Rendimiento | 1.000 cálculos del veredicto en Chromium | Menos de 100 ms cada uno | `verificar-navegador.py` › «calcularVeredicto < 100 ms» |
 | CP-24 | RF-13 | Unitario | Partición | Banco importado sin `marco` o con un marco de más de 200 caracteres | Sin marco: se importa con aviso; más de 200: se rechaza | `banco` › «avisa (sin rechazar)…» y «rechaza un marco que… supera el largo máximo» |
+| CP-25 | RF-14, RN5 | Unitario | Partición | Respuesta con un RUT, un correo o un teléfono; y con números comunes | Con dato personal: no se guarda y se conserva la anterior; números comunes: sin aviso | `respuesta` › «Almacén: no guarda una respuesta con datos personales…» y «Escrita: un texto con números comunes no da aviso» |
+| CP-26 | RF-14, RN4 | Unitario | Transición de estados | Cambiar la respuesta de una sesión cerrada | Rechazado; la respuesta queda como se cerró | `respuesta` › «Almacén: solo con la sesión abierta; cerrada es inmutable (RN4)» |
+| CP-27 | RF-14, RN1 | Unitario | Partición | Las mismas marcas con y sin respuesta | El veredicto no cambia: la respuesta nunca entra en el cálculo | `respuesta` › «Almacén: la respuesta nunca cambia el veredicto (RN1)» |
+| CP-28 | RF-11, RF-14 | Unitario | Partición | Respuesta que empieza con `=`, `+`, `-`, `@` o tabulación | Sale en el CSV con un apóstrofo delante (inyección de fórmulas) | `respuesta` › «CSV: neutraliza textos que Excel ejecutaría como fórmula» |
+| CP-29 | RF-14, RNF-04 | Unitario | Caso de uso (error) | Foto sin OCR instalado; dictado sin permiso de micrófono o sin red | Avisa para escribir a mano y el campo no se pierde | `respuesta` › «Foto: sin OCR instalado…» y «Voz: sin permiso de micrófono o sin red…» |
 
 ## 4. Métricas con umbral
 
@@ -86,23 +92,23 @@ Las tres las revisa el pipeline (`.github/workflows/ci.yml`) en cada pull reques
 | Métrica | Qué mide | Umbral | Valor en la 1.1.0 | Comando |
 |---|---|---|---|---|
 | **Complejidad ciclomática** | Caminos independientes de cada función | 10 o menos por función (además: anidamiento de 3 o menos y 4 parámetros o menos) | Ninguna función la supera | `npm run lint` |
-| **Cobertura del dominio** | Líneas, ramas y funciones de los módulos de lógica que ejecutan las pruebas | 80 % o más en las tres | 96,4 % de líneas, 97,4 % de ramas y 96,6 % de funciones | `npm run cobertura` |
-| **Puntaje de mutación** | Errores introducidos a propósito que las pruebas detectan | 90 % o más | 100 % (12 de 12) | `npm run mutantes` |
+| **Cobertura del dominio** | Líneas, ramas y funciones de los módulos de lógica que ejecutan las pruebas | 80 % o más en las tres | 97,0 % de líneas, 97,4 % de ramas y 97,1 % de funciones | `npm run cobertura` |
+| **Puntaje de mutación** | Errores introducidos a propósito que las pruebas detectan | 90 % o más | 100 % (16 de 16) | `npm run mutantes` |
 
 ### Interpretación
 
 - **La complejidad mide qué tan difícil es entender y probar una función.** Con 10 o menos, cada función se explica en voz alta y se cubre con pocos casos. Cuando `validarBanco` llegó a 20, se dividió en funciones más chicas que se prueban por separado, sin cambiar sus mensajes. Su límite: una función simple puede estar mal, y una de complejidad 11 puede ser clara. Por eso se usa como alarma, no como nota.
 - **La cobertura dice qué se ejecutó, no qué se verificó.** Una prueba sin aserciones también cubre líneas. Además, no mide las pantallas (`js/pantallas/`), porque Node no tiene DOM; esas se verifican en Chromium (CP-22 y CP-23) y a mano a 360 px. El 80 % es un piso: el valor real está muy por encima, y bajar de ahí indica que se agregó lógica sin pruebas.
-- **La mutación responde lo que la cobertura no puede: si las pruebas notan un error.** Las primeras corridas dejaron vivos dos errores con la cobertura alta. Uno era aceptar PEH = 1 con un criterio fallido, que la prueba no revisaba. Se agregaron las pruebas que faltaban. Su límite: solo prueba los 12 errores elegidos, que cubren las reglas que no se rompen.
+- **La mutación responde lo que la cobertura no puede: si las pruebas notan un error.** Las primeras corridas dejaron vivos dos errores con la cobertura alta. Uno era aceptar PEH = 1 con un criterio fallido, que la prueba no revisaba. Se agregaron las pruebas que faltaban. Su límite: solo prueba los 16 errores elegidos, que cubren las reglas que no se rompen.
 
 **En conjunto:** la complejidad mantiene el código fácil de probar, la cobertura muestra que se ejecutó, y la mutación, que se verificó. Ninguna sola basta.
 
 ## 5. Cómo correr todo
 
 ```bash
-npm test                 # 176 pruebas (unitarias, integración y contrato)
+npm test                 # 204 pruebas (unitarias, integración y contrato)
 npm run cobertura        # cobertura con umbral del 80 %
-npm run mutantes         # 12 errores a propósito; umbral del 90 %
+npm run mutantes         # 16 errores a propósito; umbral del 90 %
 npm run lint             # complejidad ≤ 10 (descarga ESLint con npx; no queda como dependencia)
 python3 scripts/verificar-navegador.py   # sistema en Chromium (requiere Playwright)
 ```

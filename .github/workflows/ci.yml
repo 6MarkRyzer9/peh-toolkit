@@ -44,11 +44,12 @@ jobs:
           --test-coverage-include=js/servicio-evaluacion.js
           --test-coverage-include=js/almacenamiento/persistente.js
           --test-coverage-include=js/almacenamiento/memoria.js
+          --test-coverage-include=js/respuesta/procesadores.js
           --test-coverage-lines=80
           --test-coverage-branches=80
           --test-coverage-functions=80
 
-      # ¿Las pruebas detectan errores? 12 errores introducidos a propósito en
+      # ¿Las pruebas detectan errores? 16 errores introducidos a propósito en
       # las reglas de negocio; falla si sobreviven más del 10 %.
       - name: Pruebas de mutación (umbral 90 %)
         run: node scripts/mutantes.mjs

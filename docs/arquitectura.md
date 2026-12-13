@@ -38,6 +38,7 @@ flowchart LR
   CU10(["CU-10 Consultar historial"])
   CU11(["CU-11 Exportar CSV o JSON"])
   CU12(["CU-12 Administrar banco"])
+  CU13(["CU-13 Registrar respuesta<br/>escrita · foto · voz"])
   E --- CU01
   E --- CU02
   E --- CU04
@@ -45,6 +46,7 @@ flowchart LR
   E ---- CU07
   E ---- CU10
   E ---- CU11
+  E --- CU13
   A ---- CU12
   CU03 -. «extend» .-> CU02
   CU05 -. «extend» .-> CU04
@@ -62,6 +64,7 @@ flowchart LR
 | HU-04 Ver qué criterio falló | RF-08, RF-06 | OE3 | `fallidos` del motor; `pantallas/resultado.js` | CP-02, CP-16 |
 | HU-05 Exportar a CSV | RF-11, RF-10, RNF-11 | OE3 | `exportar.js` (Strategy), `pantallas/historial.js` | CP-16, CP-19, CP-20 |
 | HU-06 Celular y sin internet | RNF-06, RNF-08, RNF-10 | OE2 | `service-worker.js`, `almacenamiento/` (IndexedDB), `css/estilos.css` | CP-13, CP-21, CP-22 |
+| RF-14 Registrar la respuesta del evaluado (ampliación de alcance, sin HU en la ERS 2.1) | RF-14, RN1, RN4, RN5 | OE3 | `respuesta/procesadores.js` (Strategy), `respuesta/navegador.js`, `pantallas/respuesta.js`, `guardarRespuesta` en `almacen.js` | CP-25 a CP-29 |
 
 OE4 (validar con el cliente) se cumple fuera del código: retroalimentación del 24-11-2026, tareas 1 a 9 y acta de aceptación.
 
@@ -109,6 +112,7 @@ classDiagram
     +criteriosFallidos: Array~string~
     +justificaciones: C1..C4 → código
     +versionCatalogo: number
+    +respuestaRegistrada: string/null
   }
   class Veredicto {
     <<valor · motor.js>>
@@ -144,6 +148,11 @@ classDiagram
     +marcar(criterio, valor)
     +intentarCerrar()
   }
+  class PantallaRespuesta {
+    <<pantallas/respuesta.js · RF-14>>
+    +abrirRespuesta(sesion)
+    +guardarAhora() boolean
+  }
   class ServicioEvaluacion {
     <<Facade · servicio-evaluacion.js>>
     +veredictoProvisional(sesion) Veredicto
@@ -159,6 +168,7 @@ classDiagram
     -almacenamiento: AlmacenClaveValor
     +crearSesion(datos) Sesion
     +guardarMarca(id, c, v) Sesion
+    +guardarRespuesta(id, texto) Sesion
     +cerrarSesion(id, esperado) Sesion
     +confirmarGuardado() Promise
     +usarAlmacenamiento(a)
@@ -179,6 +189,21 @@ classDiagram
     <<privacidad.js>>
     +detectarDatoPersonal(texto) string
     +digitoVerificador(cuerpo) string
+  }
+
+  %% ---------- Respuesta del evaluado (RF-14) ----------
+  class IProcesadorRespuesta {
+    <<interface · Strategy · procesadores.js>>
+    +modo: escrita/foto/voz
+    +disponible() boolean
+    +procesar(entrada, opciones) Promise
+  }
+  class TextoStrategy
+  class ImagenOcrStrategy {
+    -cargarReconocedor
+  }
+  class VozTranscripcionStrategy {
+    -ClaseReconocimiento
   }
 
   %% ---------- Persistencia ----------
@@ -223,6 +248,9 @@ classDiagram
   PantallaSesion "1" ..> "1" ServicioEvaluacion : usa
   PantallaSesion "1" --> "0..1" Sesion : muestra la activa
   PantallaSesion "1" --> "0..1" PlantillaPregunta : sugiere
+  PantallaSesion "1" --> "1" PantallaRespuesta : abre y guarda antes de cerrar
+  PantallaRespuesta "1" ..> "3" IProcesadorRespuesta : una por pestaña
+  PantallaRespuesta "1" ..> "1" Almacen : guardarRespuesta
   ServicioEvaluacion "1" ..> "1" Motor : usa
   ServicioEvaluacion "1" ..> "1" Almacen : usa
   Motor "1" ..> "1" Veredicto : crea
@@ -236,6 +264,10 @@ classDiagram
   EstadoSesion <|-- Abierta
   EstadoSesion <|-- Pausada
   EstadoSesion <|-- Cerrada
+  IProcesadorRespuesta <|.. TextoStrategy
+  IProcesadorRespuesta <|.. ImagenOcrStrategy
+  IProcesadorRespuesta <|.. VozTranscripcionStrategy
+  IProcesadorRespuesta ..> Privacidad : RN5
   AlmacenClaveValor <|.. AlmacenamientoPersistente
   AlmacenClaveValor <|.. localStorage
   AlmacenClaveValor <|.. AlmacenamientoEnMemoria
@@ -273,19 +305,21 @@ stateDiagram-v2
 
 ```text
 index.html                  las seis pantallas (secciones que se muestran u ocultan)
-css/estilos.css             diseño neumórfico, móvil primero
+css/estilos.css             diseño neumórfico con los tintes del rediseño del equipo, móvil primero
 js/app.js                   punto de entrada: elige el almacenamiento y navega entre pantallas
 js/motor.js                 veredicto PEH (función pura)
 js/estados-sesion.js        State: qué se puede hacer en cada estado
 js/servicio-evaluacion.js   Facade: veredicto y cierre
 js/almacen.js               repositorio de sesiones (reglas RN1, RN3, RN4 y RN5)
 js/privacidad.js            detecta RUT, teléfono y correo
-js/exportar.js              Strategy: CSV y JSON
+js/exportar.js              Strategy: CSV y JSON (y neutraliza fórmulas de Excel)
+js/respuesta/               procesadores.js (Strategy: escrita, foto, voz) · navegador.js (Tesseract.js y Web Speech API)
 js/banco.js, fechas.js, codigo.js, fisica.js, tactil.js
 js/almacenamiento/          elegir.js · persistente.js (Adapter) · indexeddb.js (Singleton) · memoria.js
 js/pantallas/*.js           una pantalla por archivo (usa el DOM)
 data/*.json                 banco de preguntas, micro-guías y catálogo de justificaciones
 service-worker.js           caché para funcionar sin internet
+vendor/tesseract/           OCR local (se instala aparte; LEEME.md)
 tests/*.test.js             unitarias, integración y contrato (node --test)
 scripts/                    mutación, prueba de humo y verificación en Chromium
 Dockerfile, compose.yaml, deploy/nginx.conf, .env.example
@@ -423,7 +457,8 @@ flowchart LR
 | **Adapter** | Estructural | `js/almacenamiento/persistente.js` | IndexedDB es asíncrono; el almacén y las pantallas usan la interfaz síncrona de `localStorage` | DIP, LSP |
 | **Singleton** | Creacional | `abrirBaseDeDatos()` en `js/almacenamiento/indexeddb.js:16-19` | Una sola conexión a IndexedDB: dos abiertas bloquean las actualizaciones del esquema | — |
 | **Facade** | Estructural | `js/servicio-evaluacion.js` | Cerrar (CU-07) usa motor, estados, almacén y la confirmación del guardado; antes, la pantalla calculaba el veredicto por su cuenta | SRP, DIP |
-| **Strategy** | Comportamiento | `FORMATOS_EXPORTACION` en `js/exportar.js:81-111` | Cada formato estaba repetido en dos pantallas | OCP |
+| **Strategy** | Comportamiento | `FORMATOS_EXPORTACION` en `js/exportar.js` | Cada formato estaba repetido en dos pantallas | OCP |
+| **Strategy** | Comportamiento | `IProcesadorRespuesta` en `js/respuesta/procesadores.js`: `TextoStrategy`, `ImagenOcrStrategy` y `VozTranscripcionStrategy` | Tres formas de obtener la respuesta (RF-14), dos con APIs del navegador que Node no tiene | OCP, DIP |
 | **Mediador** | Comportamiento | `js/app.js` | Seis pantallas que navegan sin importarse entre sí | SRP |
 | **Proxy** | Estructural | `service-worker.js` | Funcionar sin internet sin tocar el código de la app | OCP |
 
@@ -472,7 +507,14 @@ flowchart LR
 
   `resultado.js` e `historial.js` no cambian. `tests/exportar.test.js` revisa que cada `data-exportar` de `index.html` esté registrado.
 
-### 6.5 Mediador y Proxy
+### 6.5 Strategy: la respuesta del evaluado (RF-14)
+
+- **Problema:** la respuesta llega escrita, desde una foto o dictada. Dos de esas formas usan APIs del navegador (Tesseract.js y la Web Speech API) que no existen en Node, así que la pantalla no se podría probar si las llamara directamente.
+- **Solución:** las tres estrategias cumplen el mismo contrato (`modo`, `disponible()`, `procesar()`) y entregan texto. El OCR y la clase de reconocimiento de voz llegan por el constructor: solo `js/respuesta/navegador.js` toca las APIs reales, y las pruebas pasan dobles (DIP).
+- **OCP:** una modalidad nueva es una clase más en `crearProcesadores`; `pantallas/respuesta.js` elige por `modo` y no cambia.
+- **Lo que no hace:** el texto nunca entra en el motor (RN1, RN2). Antes de guardarse pasa por el detector de RUT, correo y teléfono (RN5), y al cerrar queda fijo con las marcas (RN4).
+
+### 6.6 Mediador y Proxy
 
 - **Mediador (`app.js`):** cada pantalla recibe funciones al iniciarse (`alCrear`, `alCerrar`, `alVolver`…) y avisa por ellas. Solo `app.js` decide qué pantalla mostrar, así que las pantallas no se importan entre sí para navegar.
 - **Proxy (`service-worker.js`):** se interpone entre la app y la red en cada `GET`. Ningún módulo sabe si la respuesta vino de la red o de la caché.
@@ -483,6 +525,7 @@ flowchart LR
 
 - **SRP en `js/pantallas/sesion.js`:** tiene unas 680 líneas y maneja la pregunta sugerida, el editor, las marcas, las micro-guías, las causas, «No evaluable», el cierre y el respaldo. Lo correcto sería un módulo por tarjeta. Quedó así por el plazo.
 - **SRP en `js/almacen.js`:** guarda las sesiones y también el banco importado.
+- **RNF-04 con una excepción:** el dictado de RF-14 usa la Web Speech API, que en Chrome y Edge transcribe en los servidores del fabricante. La pestaña lo advierte y las otras dos no usan la red, pero es la única parte de la app que sale del dispositivo. Pendiente de aprobación del cliente (`docs/cambio-alcance-rf14.md`).
 - **DIP parcial:** las pantallas importan `almacen.js` directamente, que es un módulo concreto. La inyección existe en el almacenamiento de más abajo, pero no en el repositorio.
 - **Estado global:** `almacen.js` guarda el almacenamiento elegido en una variable del módulo, y `usarAlmacenamiento` la cambia para toda la app. Por eso las pruebas la reinician en cada caso.
 - **Constantes entre pantallas:** `NOMBRES_CONTEXTO` vive en `crear-sesion.js` y lo importan otras pantallas. Debería estar en un módulo común.
@@ -502,6 +545,8 @@ flowchart LR
 | Docker con Nginx sin root y el contenedor solo en `127.0.0.1` | Copiar los archivos a mano en el servidor | Se reproduce con un comando, corre las pruebas al construir y no expone el puerto. Sigue documentada la copia manual como alternativa. |
 | Detectar RUT con su dígito verificador | Rechazar cualquier código con 8 o 9 dígitos | No rechaza códigos que solo se parecen a un RUT. |
 | «No evaluable» en el mismo campo `justificaciones` (letra `I` o `N`) | Un campo nuevo | No cambia la exportación ni el motor. |
+| OCR con Tesseract.js servido desde `vendor/tesseract/` | Un CDN o un servicio de OCR en la nube | La foto no sale del dispositivo y funciona sin internet. Costo: unos 15 MB que el equipo instala aparte. |
+| Diseño neumórfico con los tintes del rediseño del equipo | Adoptar el rediseño translúcido completo, o quedarse con el neumórfico sin cambios | Conserva el prototipo aprobado y suma lo que informa: el color de cada estado y de cada contexto, siempre acompañado de texto (RNF-14). |
 
 ---
 
@@ -511,15 +556,17 @@ flowchart LR
   - No hay tablas EVALUADOR ni EVALUADO. Hay un evaluador por dispositivo (RN6), y el evaluado es solo su código.
   - Las marcas viven dentro de la sesión (`marcas: { C1…C4 }`), no como filas MARCA_CRITERIO.
   - Se agregaron `justificaciones` y `versionCatalogo` (punto 2.1 del cliente), y `marco` en las preguntas (punto 2.3).
+  - Se agregó `respuestaRegistrada` (RF-14, ampliación de alcance pendiente de aprobación del cliente).
 - **Persistencia:** la 1.0 usaba `localStorage`. La 1.1 usa IndexedDB, como pedía la ERS, y migra sola las sesiones anteriores.
 - **Despliegue:** se agregó el contenedor para el servidor de la UAH. GitHub Pages queda como respaldo.
-- **Diseño visual:** se probó un rediseño inspirado en Liquid Glass y se volvió al neumórfico del prototipo. De Liquid Glass quedó solo el comportamiento táctil (`tactil.js` y `fisica.js`).
+- **Diseño visual:** se probó un rediseño inspirado en Liquid Glass y se volvió al neumórfico del prototipo; de ahí quedó el comportamiento táctil (`tactil.js` y `fisica.js`). En la 1.1.0, el neumórfico tomó del rediseño del equipo los tintes por estado (cumple, no cumple, no evaluable) y por contexto, el código en cápsula y las pestañas de RF-14.
 - **Fechas:** pasaron de UTC («Z») a la hora local con su desfase (punto 2.6 b).
 - **Código del evaluado:** lo genera la app (punto 2.4) y rechaza RUT, teléfonos y correos (RN5).
-- **Exportación:** dos columnas nuevas al final (`justificaciones` y `version_catalogo`), sin mover las de la tabla 1.
+- **Exportación:** tres columnas nuevas al final (`justificaciones`, `version_catalogo` y `respuesta_registrada`), sin mover las de la tabla 1. Los textos que Excel tomaría como fórmula salen con un apóstrofo delante.
+- **Requisitos:** RF-14 y CU-13 nuevos, registrados en `docs/cambio-alcance-rf14.md` para la ERS 2.2.
 
 ---
 
 ## 10. Pruebas y calidad
 
-Las 176 pruebas, los casos CP-01 a CP-24, los criterios de entrada y salida y las tres métricas con umbral (complejidad, cobertura y mutación) están en [plan-de-pruebas.md](plan-de-pruebas.md).
+Las 204 pruebas, los casos CP-01 a CP-29, los criterios de entrada y salida y las tres métricas con umbral (complejidad, cobertura y mutación) están en [plan-de-pruebas.md](plan-de-pruebas.md).

@@ -148,6 +148,20 @@
     - El `Dockerfile` copia todo el contexto a la etapa de pruebas: las pruebas nuevas leen `index.html`, el service worker y la versión.
     - `prepararExportacion('toString')` ahora dice «formato desconocido».
   - **Resultado:** 176 pruebas en verde, cobertura de 96,4 / 97,4 / 96,6 %, 12 de 12 mutantes detectados.
+- 13-12-2026 · Integración de la carpeta PETH3 en la rama `entrega-final-v1.1.0` (PR #8):
+  - **RF-14 completo**, como lo dejó el equipo: respuesta del evaluado escrita, desde una foto o dictada; CSP; protección contra fórmulas de Excel; 28 pruebas y 4 mutantes nuevos.
+  - **Diseño combinado:** el neumórfico conserva fondo, relieve, tipografía y botones, y toma del rediseño los tintes por estado y por contexto, el código en cápsula, el marco como etiqueta, los avisos en ámbar y las pestañas de RF-14. Contraste de 4,5:1 o más, calculado para cada color nuevo.
+  - Diagrama de clases con multiplicidad más las clases de RF-14; casos CP-25 a CP-29 en el plan de pruebas; RF-14 en la arquitectura.
+  - **Resultado:** 204 pruebas en verde, cobertura de 97,0 / 97,4 / 97,1 %, 16 de 16 mutantes, lint sin errores. En el navegador: RUT rechazado en la respuesta, CSV de 14 columnas con la fórmula neutralizada y la app completa sin internet (caché v8, 35 archivos).
+
+- **13-12-2026 · Respuesta del evaluado (RF-14), ampliación de alcance autorizada por el equipo.**
+  - Sección «Respuesta del evaluado» en la sesión, con tres pestañas (Escrita, Foto / Escaneo y Oral / Voz) que alimentan un único texto editable, `respuesta_registrada`. Se guarda en IndexedDB, queda inmutable al cerrar (RN4), se muestra en el resultado y va como última columna del CSV y como campo del JSON.
+  - Patrón Strategy: contrato `IProcesadorRespuesta` con `TextoStrategy`, `ImagenOcrStrategy` y `VozTranscripcionStrategy` (`js/respuesta/procesadores.js`). Las APIs del navegador están solo en `js/respuesta/navegador.js`.
+  - RN5 ampliada: la respuesta no se guarda si parece tener un RUT, un correo o un teléfono, y la sesión no se pausa ni se cierra con ella a medias. El CSV neutraliza los textos que empiezan con `=`, `+`, `-` o `@` (inyección de fórmulas).
+  - OCR con Tesseract.js servido solo desde `vendor/tesseract/` (no incluido todavía). Dictado con la Web Speech API en `es-CL`, sin grabar audio; en Chrome y Edge el audio va al servicio del fabricante, y la interfaz lo advierte.
+  - CSP en `index.html` y en `deploy/nginx.conf`: `blob:` para la vista previa y el worker, `'wasm-unsafe-eval'` para el OCR, todo del propio sitio.
+  - 186 pruebas en verde (28 nuevas), 16 de 16 mutantes, 28 de 28 comprobaciones en Chromium. Registro del cambio en `docs/cambio-alcance-rf14.md`.
+  - Falta: aprobación formal del cliente (ERS 2.2), instalar Tesseract.js y probar foto y dictado en celulares reales.
 
 ## Pendiente
 
@@ -160,7 +174,8 @@
 - Revisar y fusionar el PR de la rama `entrega-final-v1.1.0`. Reemplaza al PR #7, que queda para cerrar. Después, crear las etiquetas `v1.0.0` (74181af) y `v1.1.0`.
 - Resolver el bloqueo de cobro de la cuenta de GitHub. Mientras siga, el pipeline no corre y GitHub Pages no publica, así que no se puede sacar la captura del pipeline en rojo y en verde que pide la sesión 14.
 - Desplegar en el servidor de la UAH y agregar su URL al README.
-- Decidir si se adopta el rediseño visual de la carpeta PETH2. Hoy se mantiene el neumórfico.
+- RF-14: aprobación del cliente y firma de la ERS 2.2 antes de usarlo con evaluados reales; instalar Tesseract.js en `vendor/tesseract/` y probar una foto real; probar el dictado en Chrome para Android y en Safari para iPhone.
+- Mostrar al equipo y al cliente el diseño combinado (neumórfico con los tintes del rediseño).
 
 ## Siguiente paso
 

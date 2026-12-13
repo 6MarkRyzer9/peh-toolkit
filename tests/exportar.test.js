@@ -44,11 +44,11 @@ test('el CSV tiene una fila por sesión con los campos en orden (tabla 1)', () =
   // Sin causas (y guardadas antes de las justificaciones): las dos últimas van vacías.
   assert.equal(
     filas[1],
-    'abc-123;A7K2;catedra;2026-11-14T14:00:00.000Z;2026-11-14T14:12:30.000Z;1;1;0;0;0;C3,C4;;',
+    'abc-123;A7K2;catedra;2026-11-14T14:00:00.000Z;2026-11-14T14:12:30.000Z;1;1;0;0;0;C3,C4;;;',
   );
   assert.equal(
     filas[2],
-    'def-456;B1Z9;aula;2026-11-14T15:00:00.000Z;2026-11-14T15:10:00.000Z;1;1;1;1;1;;;',
+    'def-456;B1Z9;aula;2026-11-14T15:00:00.000Z;2026-11-14T15:10:00.000Z;1;1;1;1;1;;;;',
   );
 });
 
@@ -71,8 +71,13 @@ test('las columnas de la tabla 1 van primero y en su orden', () => {
 });
 
 test('las columnas nuevas van al final: justificaciones y version_catalogo (punto 2.1)', () => {
-  assert.equal(COLUMNAS_CSV.length, 13);
-  assert.deepEqual(COLUMNAS_CSV.slice(11), ['justificaciones', 'version_catalogo']);
+  // RF-14 sumó respuesta_registrada, también al final.
+  assert.equal(COLUMNAS_CSV.length, 14);
+  assert.deepEqual(COLUMNAS_CSV.slice(11), [
+    'justificaciones',
+    'version_catalogo',
+    'respuesta_registrada',
+  ]);
 });
 
 test('las causas se exportan como códigos, en orden de criterio, con la versión del catálogo', () => {
@@ -89,7 +94,7 @@ test('las causas se exportan como códigos, en orden de criterio, con la versió
   assert.equal(
     fila,
     'abc-123;A7K2;catedra;2026-11-14T14:00:00.000Z;2026-11-14T14:12:30.000Z;' +
-      '0;1;0;0;0;C1,C3,C4;C1-I02,C3-I01;1',
+      '0;1;0;0;0;C1,C3,C4;C1-I02,C3-I01;1;',
   );
   const [registro] = JSON.parse(generarJson([conCausas]));
   assert.deepEqual(registro.justificaciones, ['C1-I02', 'C3-I01']);
@@ -106,7 +111,7 @@ test('las fechas con desfase se exportan tal como se guardaron (punto 2.6 b)', (
   const fila = generarCsv([local]).slice(1).split('\r\n')[1];
   assert.equal(
     fila,
-    'def-456;B1Z9;aula;2026-12-01T10:02:00-03:00;2026-12-01T10:15:30-03:00;1;1;1;1;1;;;',
+    'def-456;B1Z9;aula;2026-12-01T10:02:00-03:00;2026-12-01T10:15:30-03:00;1;1;1;1;1;;;;',
   );
   const [registro] = JSON.parse(generarJson([local]));
   assert.equal(registro.fecha_cierre, '2026-12-01T10:15:30-03:00');
@@ -138,6 +143,7 @@ test('el JSON trae los mismos campos y vuelve a leerse sin pérdida', () => {
       criterios_fallidos: ['C3', 'C4'],
       justificaciones: [],
       version_catalogo: null,
+      respuesta_registrada: null,
     },
   ]);
 });

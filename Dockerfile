@@ -41,6 +41,8 @@ COPY css ./css
 COPY js ./js
 COPY data ./data
 COPY iconos ./iconos
+# OCR local (RF-14): disponible.json siempre; Tesseract si el equipo lo instaló.
+COPY vendor ./vendor
 # version.json: la prueba de humo y el equipo ven qué versión está corriendo.
 RUN printf '{"version":"%s"}\n' "$APP_VERSION" > version.json \
  && chown -R nginx:nginx /usr/share/nginx/html

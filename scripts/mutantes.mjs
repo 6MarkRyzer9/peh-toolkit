@@ -26,6 +26,10 @@ const MUTANTES = [
   ['js/almacenamiento/persistente.js', '        if (this.#error) {\n          this.#deshacer(clave, turno);\n          return;\n        }', '', 'CU-07 6a: guarda a medias tras una falla'],
   ['js/exportar.js', "COLUMNAS_CSV.map((columna) => escaparCsv(registro[columna])).join(';')", "COLUMNAS_CSV.map((columna) => escaparCsv(registro[columna])).join(',')", 'HU-05: separador incorrecto para Excel chileno'],
   ['js/exportar.js', 'return `﻿${', 'return `${', 'HU-05: CSV sin BOM (tildes rotas en Excel)'],
+  ['js/exportar.js', '/^[=+\\-@\\t\\r]/', '/^[=+@]/', 'RF-14: exporta «-» y tabulación sin neutralizar (fórmulas en Excel)'],
+  ['js/almacen.js', '  if (aviso) {\n    throw new Error(aviso);\n  }', '', 'RF-14 / RN5: guarda una respuesta con un RUT'],
+  ['js/almacen.js', '  exigirAbierta(sesion);\n\n  sesion.respuestaRegistrada', '  sesion.respuestaRegistrada', 'RF-14 / RN4: cambia la respuesta de una sesión cerrada'],
+  ['js/respuesta/procesadores.js', "  if (error && !FINALES_SIN_ERROR.has(error)) {", "  if (false) {", 'RF-14: un error de dictado se informa como éxito'],
 ];
 
 function correrPruebas() {

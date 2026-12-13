@@ -22,6 +22,8 @@ export const COLUMNAS_CSV = [
   // Columnas nuevas: siempre al final, para no mover las anteriores (punto 2.6 b).
   'justificaciones',
   'version_catalogo',
+  // Respuesta del evaluado (RF-14): texto libre, siempre la última columna.
+  'respuesta_registrada',
 ];
 
 // Convierte una sesión del almacén a los campos de exportación (tabla 1 de
@@ -44,13 +46,23 @@ function aRegistro(sesion) {
     // causas, o guardadas antes de esta función, salen vacías.
     justificaciones: CRITERIOS.map((c) => sesion.justificaciones?.[c]).filter(Boolean),
     version_catalogo: sesion.versionCatalogo ?? null,
+    // Las sesiones guardadas antes de RF-14 no la tienen: sale vacía (null).
+    respuesta_registrada: sesion.respuestaRegistrada ?? null,
   };
+}
+
+// Inyección de fórmulas: Excel ejecuta como fórmula un texto que empieza con
+// =, +, -, @, tabulación o retorno de carro. Con un apóstrofo delante se
+// muestra como texto. Importa desde RF-14, la primera columna de texto libre;
+// las demás nunca empiezan así, pero se protegen igual.
+export function neutralizarFormula(texto) {
+  return /^[=+\-@\t\r]/.test(texto) ? `'${texto}` : texto;
 }
 
 // Encierra el valor en comillas solo si contiene separador, comillas o
 // saltos de línea (regla estándar de CSV).
 function escaparCsv(valor) {
-  const texto = String(valor ?? '');
+  const texto = neutralizarFormula(String(valor ?? ''));
   return /[";\n\r]/.test(texto) ? `"${texto.replaceAll('"', '""')}"` : texto;
 }
 
