@@ -1,9 +1,11 @@
 # Tesseract.js local (OCR de «Foto / Escaneo»)
 
 La pestaña «Foto / Escaneo» extrae el texto de una imagen con Tesseract.js.
-Por privacidad y para funcionar sin conexión (RNF-04, RNF-08), la app lo carga
-**solo desde esta carpeta**, nunca desde un CDN. Mientras no esté instalado, la
-pestaña muestra la foto y pide escribir el texto a mano: la app funciona igual.
+La app lo carga bajo demanda, al primer «Extraer texto». Si esta carpeta lo
+tiene (`disponible.json` con `"instalado": true`), lo usa desde aquí: nada sale
+a internet y funciona sin conexión desde el primer uso. Si no, lo carga desde
+el CDN jsDelivr (así funciona en GitHub Pages). Instalarlo aquí es opcional y
+conviene en un servidor propio, como el de la UAH.
 
 ## Instalar (una vez, con internet)
 
@@ -41,9 +43,10 @@ desde ahí funciona sin conexión.
 
 ## CSP
 
-La CSP de `index.html` y de `deploy/nginx.conf` ya permite lo que necesita:
-`worker-src 'self' blob:` y `'wasm-unsafe-eval'` en `script-src`, siempre del
-propio sitio. No agregues dominios externos.
+La CSP de `index.html` y de `deploy/nginx.conf` ya permite lo que necesita la
+copia local (`worker-src 'self' blob:` y `'wasm-unsafe-eval'`) y el respaldo
+del CDN (`cdn.jsdelivr.net` y `tessdata.projectnaptha.com`). No agregues otros
+dominios.
 
 ## Licencia
 

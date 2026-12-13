@@ -3,11 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <!-- CSP también en la página, para el despliegue estático sin Nginx. Todo
-       del propio sitio: el OCR local necesita workers desde blob: y
-       WebAssembly ('wasm-unsafe-eval'); la vista previa de la foto, blob:.
+  <!-- CSP también en la página, para el despliegue estático sin Nginx
+       (GitHub Pages solo tiene esta). Todo del propio sitio, salvo el OCR
+       de RF-14: Tesseract.js desde jsDelivr (script, worker y núcleo
+       WebAssembly) y el modelo de español desde tessdata. Necesita workers
+       desde blob: y 'wasm-unsafe-eval'; la vista previa de la foto, blob:.
        Nginx agrega frame-ancestors, que en <meta> no se puede usar. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; worker-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="theme-color" content="#3b6ea5">
   <title>PEH Toolkit</title>
   <!-- Fija el tema claro u oscuro antes de pintar (js/tema.js). Script

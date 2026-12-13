@@ -154,7 +154,7 @@ node scripts/smoke.mjs                  # prueba de humo
 
 La guía paso a paso para el servidor de la UAH (con Docker o copiando archivos, HTTPS y checklist) está en [docs/despliegue-uah.md](docs/despliegue-uah.md). No hay secretos: `.env.example` solo trae versión y puerto.
 
-**OCR de «Foto / Escaneo».** Tesseract.js se carga solo desde `vendor/tesseract/`, nunca desde un CDN, y no viene incluido. Mientras `vendor/tesseract/disponible.json` diga `"instalado": false`, la pestaña muestra la foto y pide escribir el texto a mano. Para instalarlo, sigue [vendor/tesseract/LEEME.md](vendor/tesseract/LEEME.md). La CSP (en `index.html` y en `deploy/nginx.conf`) solo admite recursos del propio sitio, más `blob:` para la vista previa y el worker del OCR, y `'wasm-unsafe-eval'` para su WebAssembly.
+**OCR de «Foto / Escaneo».** Tesseract.js v5 (español) se carga bajo demanda, al primer «Extraer texto»: desde `vendor/tesseract/` si el servidor lo instaló ([vendor/tesseract/LEEME.md](vendor/tesseract/LEEME.md)) y, si no, desde el CDN jsDelivr, que es lo que usa GitHub Pages. La primera vez descarga el modelo de español (unos 10 MB, desde tessdata) y lo muestra en pantalla; después queda en el navegador. La foto nunca sale del dispositivo. Sin conexión (y sin el OCR ya descargado), avisa y se escribe a mano; con red, se puede reintentar. La CSP (en `index.html` y en `deploy/nginx.conf`) admite el propio sitio más `cdn.jsdelivr.net` (script, worker y núcleo WebAssembly) y `tessdata.projectnaptha.com` (modelo), `blob:` para la vista previa y el worker, y `'wasm-unsafe-eval'`.
 
 ## Banco de preguntas
 

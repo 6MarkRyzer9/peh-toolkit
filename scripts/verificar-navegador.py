@@ -16,8 +16,10 @@ service worker ni pantalla:
  10. Respuesta del evaluado (RF-14): las tres pestañas, el guardado en
      IndexedDB, el aviso anti-PII que impide guardar y cerrar, la respuesta
      en el resultado y como última columna del CSV. La voz usa un
-     reconocimiento falso inyectado en la página (sin micrófono), y la foto,
-     una imagen generada, sin OCR instalado (debe ofrecer escribir a mano).
+     reconocimiento falso inyectado en la página (sin micrófono). La foto usa
+     una imagen generada y el CDN de Tesseract.js interceptado: primero
+     caído (debe ofrecer escribir a mano) y luego con un Tesseract falso con
+     CORS (debe cargarlo con la CSP real, extraer el texto y sumarlo).
 
 Uso (con la app servida en BASE_URL, por defecto http://127.0.0.1:8765):
     python3 -m http.server 8765 &
@@ -28,6 +30,10 @@ Requiere: pip install playwright && playwright install chromium
 import base64
 import json
 import os
+
+# El service worker vuelve a pedir lo que pide la página; para interceptar
+# también esas peticiones (el CDN de Tesseract), Chromium necesita esta opción.
+os.environ.setdefault("PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS", "1")
 import sys
 import time
 
@@ -44,6 +50,25 @@ window.SpeechRecognition = class {
       Object.assign([{ transcript: 'dictado de prueba' }], { isFinal: true }) ] }), 100);
   }
   stop() { setTimeout(() => this.onend?.(), 10); }
+};
+"""
+
+CDN_TESSERACT = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"
+
+# Tesseract.js falso que sirve el CDN interceptado: crea un worker en español,
+# informa progreso como el real y devuelve un texto fijo.
+TESSERACT_FALSO = """
+window.Tesseract = {
+  createWorker: async (idioma, oem, opciones) => {
+    window.__ocrIdioma = idioma;
+    opciones.logger({ status: 'loading language traineddata', progress: 1 });
+    return {
+      recognize: async () => {
+        opciones.logger({ status: 'recognizing text', progress: 1 });
+        return { data: { text: '  texto escaneado de prueba \\n' } };
+      },
+    };
+  },
 };
 """
 
@@ -126,13 +151,46 @@ def verificar_respuesta(pagina):
     )
     pagina.set_input_files("#respuesta-imagen", {"name": "respuesta.png", "mimeType": "image/png", "buffer": PNG})
     comprobar("foto: muestra la vista previa", pagina.is_visible("#respuesta-vista-previa"))
+    # CDN caído (como sin conexión): avisa y deja escribir a mano.
+    pagina.context.route(CDN_TESSERACT, lambda ruta: ruta.abort())
     pagina.click("#boton-extraer-texto")
     esperar(lambda: "a mano" in pagina.text_content("#estado-respuesta-proceso"))
     comprobar(
-        "foto sin OCR instalado: avisa y deja escribir a mano",
-        pagina.input_value("#respuesta-registrada") == "Explicó la premisa y su conclusión",
+        "foto sin conexión al CDN: avisa revisar la conexión y deja escribir a mano",
+        pagina.input_value("#respuesta-registrada") == "Explicó la premisa y su conclusión"
+        and "conexión" in pagina.text_content("#estado-respuesta-proceso"),
         pagina.text_content("#estado-respuesta-proceso"),
     )
+
+    # El CDN vuelve: el reintento carga Tesseract (con CORS, bajo la CSP real).
+    pagina.context.unroute(CDN_TESSERACT)
+    pagina.context.route(
+        CDN_TESSERACT,
+        lambda ruta: ruta.fulfill(
+            status=200,
+            content_type="application/javascript",
+            headers={"Access-Control-Allow-Origin": "*"},
+            body=TESSERACT_FALSO,
+        ),
+    )
+    pagina.click("#boton-extraer-texto")
+    esperar(lambda: "Texto extraído" in pagina.text_content("#estado-respuesta-proceso"))
+    detalle = pagina.evaluate(
+        """() => ({
+            idioma: window.__ocrIdioma,
+            crossorigin: document.querySelector('script[src*="tesseract"]')?.crossOrigin,
+        })"""
+    )
+    comprobar(
+        "foto: reintento con red carga Tesseract.js del CDN y suma el texto en español",
+        pagina.input_value("#respuesta-registrada")
+        == "Explicó la premisa y su conclusión\n\ntexto escaneado de prueba"
+        and detalle == {"idioma": "spa", "crossorigin": "anonymous"},
+        str(detalle),
+    )
+    pagina.context.unroute(CDN_TESSERACT)
+    pagina.fill("#respuesta-registrada", "Explicó la premisa y su conclusión")
+    pagina.wait_for_timeout(700)
 
     pagina.click("#pestana-voz")
     pagina.click("#boton-dictar")
@@ -236,7 +294,14 @@ def main():
         contexto.add_init_script(VOZ_FALSA)
         pagina = contexto.new_page()
         errores = []
-        pagina.on("console", lambda m: errores.append(m.text) if m.type == "error" else None)
+        # El CDN de Tesseract caído a propósito (paso 10) deja un error de red
+        # esperado en la consola: no cuenta.
+        pagina.on(
+            "console",
+            lambda m: errores.append(m.text)
+            if m.type == "error" and not (m.location or {}).get("url", "").startswith("https://cdn.jsdelivr.net/")
+            else None,
+        )
         pagina.on("pageerror", lambda e: errores.append(str(e)))
 
         # 1. Migración desde la versión anterior (v6 guardaba en localStorage).

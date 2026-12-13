@@ -10,6 +10,9 @@ import {
   VozTranscripcionStrategy,
   ProcesamientoNoDisponible,
   crearProcesadores,
+  crearCargadorTesseract,
+  traducirProgresoOcr,
+  IDIOMA_OCR,
   leerResultadosVoz,
   normalizarRespuesta,
   LIMITE_RESPUESTA,
@@ -25,6 +28,7 @@ import {
   listarSesiones,
 } from '../js/almacen.js';
 import { AlmacenamientoEnMemoria } from '../js/almacenamiento/memoria.js';
+import { FUENTE_CDN, FUENTE_LOCAL, TESSERACT_CDN } from '../js/respuesta/navegador.js';
 import { generarCsv, generarJson, neutralizarFormula, COLUMNAS_CSV } from '../js/exportar.js';
 
 const RUT_VALIDO = '12.345.678-5';
@@ -379,4 +383,172 @@ test('JSON: trae la respuesta con sus saltos de línea', () => {
   const [registro] = JSON.parse(generarJson([CERRADA]));
   assert.equal(registro.respuesta_registrada, CERRADA.respuestaRegistrada);
   assert.equal(normalizarRespuesta(registro.respuesta_registrada), CERRADA.respuestaRegistrada);
+});
+
+// Cargador de Tesseract.js (RF-14): con un Tesseract falso, sin red ni DOM.
+
+// Tesseract falso: anota cada worker creado y emite progreso como el real.
+function tesseractFalso({ texto = '  La premisa \n sostiene la tesis  ', registro = {} } = {}) {
+  registro.creaciones = [];
+  return {
+    async createWorker(idioma, oem, opciones) {
+      registro.creaciones.push({ idioma, oem, opciones });
+      opciones.logger({ status: 'loading language traineddata', progress: 0.5 });
+      opciones.logger({ status: 'initializing api', progress: 1 });
+      return {
+        async recognize(imagen) {
+          registro.imagen = imagen;
+          opciones.logger({ status: 'recognizing text', progress: 0.4 });
+          opciones.logger({ status: 'recognizing text', progress: 1 });
+          return { data: { text: texto } };
+        },
+      };
+    },
+  };
+}
+
+// Entorno falso del cargador: window.Tesseract aparece al «cargar» el script.
+function entornoOcr({ falla = 0, tesseract = tesseractFalso(), fuente = FUENTE_CDN, limiteMs } = {}) {
+  const entorno = { scripts: [], global: null, fallasPendientes: falla };
+  entorno.cargar = crearCargadorTesseract({
+    cargarScript: async (ruta) => {
+      entorno.scripts.push(ruta);
+      if (entorno.fallasPendientes > 0) {
+        entorno.fallasPendientes -= 1;
+        throw new Error('sin conexión');
+      }
+      entorno.global = tesseract;
+    },
+    obtenerTesseract: () => entorno.global,
+    elegirFuente: async () => fuente,
+    ...(limiteMs ? { limiteMs } : {}),
+  });
+  return entorno;
+}
+
+test('OCR: el CDN por omisión es Tesseract.js v5 y el idioma, español', () => {
+  assert.equal(TESSERACT_CDN, 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+  assert.equal(FUENTE_CDN.script, TESSERACT_CDN);
+  assert.ok(FUENTE_LOCAL.script.startsWith('vendor/tesseract/'));
+  assert.equal(IDIOMA_OCR, 'spa');
+});
+
+test('OCR: traduce el progreso de Tesseract a etapas de la pantalla', () => {
+  assert.deepEqual(traducirProgresoOcr({ status: 'loading language traineddata', progress: 0.3 }), {
+    avance: 0.3,
+    etapa: 'descargando',
+  });
+  assert.deepEqual(traducirProgresoOcr({ status: 'recognizing text', progress: 1.4 }), {
+    avance: 1,
+    etapa: 'reconociendo',
+  });
+  assert.equal(traducirProgresoOcr({ status: 'algo interno', progress: 0.5 }), null);
+  assert.equal(traducirProgresoOcr({ status: 'recognizing text' }), null);
+  assert.equal(traducirProgresoOcr(undefined), null);
+});
+
+test('OCR: crear las estrategias no carga nada (en Node no hay document, y no falla)', () => {
+  const procesadores = crearProcesadores();
+  assert.equal(procesadores.foto.disponible(), true);
+  assert.equal(typeof globalThis.document, 'undefined');
+});
+
+test('OCR: carga el script una vez, crea un worker en español y lo reutiliza', async () => {
+  const registro = {};
+  const entorno = entornoOcr({ tesseract: tesseractFalso({ registro }) });
+  const foto = new ImagenOcrStrategy({ cargarReconocedor: entorno.cargar });
+
+  const primero = await foto.procesar(IMAGEN);
+  const segundo = await foto.procesar(IMAGEN);
+
+  assert.deepEqual(entorno.scripts, [TESSERACT_CDN]);
+  assert.equal(registro.creaciones.length, 1);
+  assert.equal(registro.creaciones[0].idioma, 'spa');
+  assert.equal(registro.imagen, IMAGEN);
+  assert.equal(primero.texto, 'La premisa\n sostiene la tesis');
+  assert.deepEqual(segundo, primero);
+});
+
+test('OCR: dos toques seguidos comparten la misma carga', async () => {
+  const registro = {};
+  const entorno = entornoOcr({ tesseract: tesseractFalso({ registro }) });
+  const [a, b] = await Promise.all([entorno.cargar(), entorno.cargar()]);
+  assert.equal(a, b);
+  assert.equal(entorno.scripts.length, 1);
+  assert.equal(registro.creaciones.length, 1);
+});
+
+test('OCR: informa el progreso de la descarga del idioma y del reconocimiento', async () => {
+  const entorno = entornoOcr();
+  const foto = new ImagenOcrStrategy({ cargarReconocedor: entorno.cargar });
+  const avances = [];
+  await foto.procesar(IMAGEN, { alProgreso: (avance, etapa) => avances.push([etapa, avance]) });
+  assert.deepEqual(avances, [
+    ['descargando', 0.5],
+    ['preparando', 1],
+    ['reconociendo', 0.4],
+    ['reconociendo', 1],
+  ]);
+});
+
+test('OCR: con la copia local instalada, la usa con sus rutas y no el CDN', async () => {
+  const registro = {};
+  const entorno = entornoOcr({ fuente: FUENTE_LOCAL, tesseract: tesseractFalso({ registro }) });
+  await entorno.cargar();
+  assert.deepEqual(entorno.scripts, ['vendor/tesseract/tesseract.min.js']);
+  assert.equal(registro.creaciones[0].opciones.langPath, 'vendor/tesseract/lang/');
+  assert.equal(typeof registro.creaciones[0].opciones.logger, 'function');
+});
+
+test('OCR: si Tesseract ya está en la página, no vuelve a pedir el script', async () => {
+  const entorno = entornoOcr();
+  entorno.global = tesseractFalso();
+  await entorno.cargar();
+  assert.deepEqual(entorno.scripts, []);
+});
+
+test('OCR: sin conexión avisa para escribir a mano, y al volver la red se puede reintentar', async () => {
+  const entorno = entornoOcr({ falla: 1 });
+  const foto = new ImagenOcrStrategy({ cargarReconocedor: entorno.cargar });
+  await assert.rejects(foto.procesar(IMAGEN), (error) => {
+    assert.ok(error instanceof ProcesamientoNoDisponible);
+    assert.match(error.message, /conexión/);
+    assert.match(error.message, /a mano/);
+    return true;
+  });
+  const { texto } = await foto.procesar(IMAGEN);
+  assert.equal(texto, 'La premisa\n sostiene la tesis');
+  assert.equal(entorno.scripts.length, 2);
+});
+
+test('OCR: si el script carga pero Tesseract no aparece, falla sin quedar pegado', async () => {
+  const cargar = crearCargadorTesseract({
+    cargarScript: async () => {},
+    obtenerTesseract: () => undefined,
+    elegirFuente: async () => FUENTE_CDN,
+  });
+  await assert.rejects(cargar(), /no quedó disponible/);
+});
+
+test('OCR: si la carga tarda demasiado, se rinde y permite reintentar', async () => {
+  let intentos = 0;
+  const cargar = crearCargadorTesseract({
+    cargarScript: () => {
+      intentos += 1;
+      return intentos === 1 ? new Promise(() => {}) : Promise.resolve();
+    },
+    obtenerTesseract: () => (intentos > 1 ? tesseractFalso() : undefined),
+    elegirFuente: async () => FUENTE_CDN,
+    limiteMs: 20,
+  });
+  await assert.rejects(cargar(), /tardó demasiado/);
+  assert.ok(await cargar());
+  assert.equal(intentos, 2);
+});
+
+test('OCR: el texto extraído pasa por RN5 (aviso si trae un RUT)', async () => {
+  const entorno = entornoOcr({ tesseract: tesseractFalso({ texto: `Firma: ${RUT_VALIDO}` }) });
+  const foto = new ImagenOcrStrategy({ cargarReconocedor: entorno.cargar });
+  const { avisos } = await foto.procesar(IMAGEN);
+  assert.match(avisos[0], /RUT/);
 });

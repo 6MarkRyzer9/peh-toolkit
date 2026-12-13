@@ -17,11 +17,11 @@ Entrega final del Hito 3. Las sesiones de la 1.0 siguen funcionando: al abrir la
 - Datos en **IndexedDB**, como pide la ERS (§3.3.2), con migración automática desde `localStorage` y respaldo a `localStorage` o a memoria si el navegador bloquea IndexedDB.
 - Detección de RUT, teléfono y correo en el código del evaluado (RN5).
 - **Respuesta del evaluado (RF-14), ampliación de alcance pendiente de aprobación del cliente** (`docs/cambio-alcance-rf14.md`):
-  - pestañas Escrita, Foto / Escaneo (OCR local con Tesseract.js, que se instala aparte) y Oral / Voz (Web Speech API, que en Chrome y Edge usa internet y lo advierte), con un único texto editable;
+  - pestañas Escrita, Foto / Escaneo (OCR en español con Tesseract.js v5, cargado al primer uso desde `vendor/tesseract/` o, si no está, desde el CDN jsDelivr; la foto no sale del dispositivo) y Oral / Voz (Web Speech API, que en Chrome y Edge usa internet y lo advierte), con un único texto editable;
   - no se guarda si tiene un RUT, un correo o un teléfono (RN5), queda fija al cerrar (RN4) y nunca entra en el veredicto (RN1);
   - columna `respuesta_registrada` al final de la exportación;
   - patrón Strategy (`IProcesadorRespuesta`), con dobles de prueba para el OCR y la voz.
-- Política de seguridad de contenido (CSP) en `index.html` y en `deploy/nginx.conf`: todo del propio sitio.
+- Política de seguridad de contenido (CSP) en `index.html` y en `deploy/nginx.conf`: todo del propio sitio, salvo el OCR (`cdn.jsdelivr.net` y `tessdata.projectnaptha.com`).
 - Patrones de diseño (`docs/arquitectura.md`):
   - State, para el ciclo de vida de la sesión;
   - Adapter, para IndexedDB detrás de la interfaz de `localStorage`;

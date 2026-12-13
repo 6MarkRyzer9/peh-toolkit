@@ -37,7 +37,7 @@ El motor PEH no cambia: la respuesta nunca entra en el cálculo del veredicto (R
 | Un dato personal queda en la respuesta | Detector de RUT, correo y teléfono antes de guardar; la sesión no se pausa ni se cierra con la respuesta sin guardar. Un nombre propio no se detecta: el aviso fijo bajo el campo lo recuerda |
 | Reconocer a la persona por su respuesta, sobre todo en «aula escolar» con menores de edad | Advertencia en el README y en «Acerca de»: la exportación con respuestas es dato personal y no se difunde con la pauta |
 | La voz sale del dispositivo (Chrome, Edge) | Aviso en la pestaña «Oral / Voz». Las otras dos pestañas no usan la red |
-| OCR desde un CDN (sin conexión, CSP) | Tesseract.js se sirve solo desde `vendor/tesseract/`; mientras no esté instalado, la app lo dice y deja escribir a mano |
+| OCR desde un CDN (sin conexión, CSP) | Tesseract.js se carga bajo demanda: desde `vendor/tesseract/` si está instalado y, si no, desde jsDelivr (GitHub Pages). La CSP admite solo esos dos dominios. Sin conexión avisa, deja escribir a mano y permite reintentar. La foto se procesa en el navegador y nunca se sube |
 | Inyección de fórmulas en Excel | El CSV antepone un apóstrofo a los textos que empiezan con `=`, `+`, `-`, `@`, tabulación o retorno de carro |
 
 ## Verificación
@@ -49,5 +49,5 @@ El motor PEH no cambia: la respuesta nunca entra en el cálculo del veredicto (R
 ## Pendiente
 
 1. Aprobación del cliente y firma de la ERS 2.2.
-2. Instalar Tesseract.js en `vendor/tesseract/` (`vendor/tesseract/LEEME.md`) y probar una foto real.
+2. Probar una foto real en GitHub Pages (OCR desde el CDN) y, si el servidor de la UAH lo permite, instalar Tesseract.js en `vendor/tesseract/` (`vendor/tesseract/LEEME.md`).
 3. Probar el dictado en Chrome para Android y en Safari para iPhone, que no siempre ofrece la Web Speech API.

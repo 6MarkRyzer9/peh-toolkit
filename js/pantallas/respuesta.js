@@ -14,7 +14,7 @@
 
 import { guardarRespuesta } from '../almacen.js';
 import { crearProcesadores, ProcesamientoNoDisponible } from '../respuesta/procesadores.js';
-import { cargarTesseractLocal, claseReconocimientoVoz } from '../respuesta/navegador.js';
+import { claseReconocimientoVoz } from '../respuesta/navegador.js';
 
 const ESPERA_GUARDADO_MS = 400;
 
@@ -31,10 +31,8 @@ const $ = (selector) => document.querySelector(selector);
 
 export function iniciarRespuesta({ alCambiar }) {
   alCambiarSesion = alCambiar;
-  procesadores = crearProcesadores({
-    cargarReconocedor: cargarTesseractLocal,
-    ClaseReconocimiento: claseReconocimientoVoz(),
-  });
+  // El OCR usa el cargador por omisión: Tesseract.js bajo demanda.
+  procesadores = crearProcesadores({ ClaseReconocimiento: claseReconocimientoVoz() });
 
   const pestanas = $('#pestanas-respuesta');
   pestanas.addEventListener('click', (evento) => {
@@ -188,10 +186,10 @@ async function extraerTexto() {
   }
   ocupado = true;
   $('#boton-extraer-texto').disabled = true;
-  pintarProceso('Escaneando texto…');
+  pintarProceso('Preparando el escaneo de texto…');
   try {
     const { texto } = await procesadores.foto.procesar(imagenElegida, {
-      alProgreso: (avance) => pintarProceso(`Escaneando texto… ${Math.round(avance * 100)} %`),
+      alProgreso: (avance, etapa) => pintarProceso(textoDeProgreso(avance, etapa)),
     });
     agregarAlCampo(texto);
     pintarProceso(texto ? 'Texto extraído: revísalo y corrígelo si hace falta.' : 'No se encontró texto en la imagen.');
@@ -254,6 +252,19 @@ function agregarAlCampo(texto) {
   const campo = $('#respuesta-registrada');
   campo.value = unir(campo.value.trim(), texto);
   guardarAhora();
+}
+
+// La primera vez se descarga el idioma español (unos 10 MB): se dice, para
+// que no parezca colgado.
+const ETAPAS_EN_PANTALLA = {
+  descargando: 'Descargando el idioma español (solo la primera vez)…',
+  preparando: 'Preparando el escaneo de texto…',
+  reconociendo: 'Escaneando texto…',
+};
+
+function textoDeProgreso(avance, etapa = 'reconociendo') {
+  const titulo = ETAPAS_EN_PANTALLA[etapa] ?? ETAPAS_EN_PANTALLA.reconociendo;
+  return `${titulo} ${Math.round(avance * 100)} %`;
 }
 
 function mensajeDe(error) {

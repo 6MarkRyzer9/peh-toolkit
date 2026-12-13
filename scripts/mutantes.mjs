@@ -30,6 +30,8 @@ const MUTANTES = [
   ['js/almacen.js', '  if (aviso) {\n    throw new Error(aviso);\n  }', '', 'RF-14 / RN5: guarda una respuesta con un RUT'],
   ['js/almacen.js', '  exigirAbierta(sesion);\n\n  sesion.respuestaRegistrada', '  sesion.respuestaRegistrada', 'RF-14 / RN4: cambia la respuesta de una sesión cerrada'],
   ['js/respuesta/procesadores.js', "  if (error && !FINALES_SIN_ERROR.has(error)) {", "  if (false) {", 'RF-14: un error de dictado se informa como éxito'],
+  ['js/respuesta/procesadores.js', '    promesa ??= conLimite(crear(), limiteMs).catch((error) => {\n      promesa = null;', '    promesa ??= conLimite(crear(), limiteMs).catch((error) => {', 'RF-14: una carga fallida del OCR no se puede reintentar'],
+  ['js/respuesta/procesadores.js', '    promesa ??= conLimite(', '    promesa = conLimite(', 'RF-14: el OCR se vuelve a cargar en cada toque (no reutiliza el worker)'],
   ['js/tema.js', "  return temaValido(guardado) ?? (prefiereOscuro ? 'dark' : 'light');", "  return prefiereOscuro ? 'dark' : 'light';", 'Tema: el sistema pisa la elección guardada'],
 ];
 

@@ -153,6 +153,13 @@
   - Paleta oscura neutra: fondo `#121214`/`#161618`, tarjetas `#1E1E22`, bordes `#2E2E34`, texto `#F4F4F5` y `#A1A1AA`. Relieve con filo de luz arriba y sombras negras; las sombras del efecto táctil pasaron a variables. Bordes de campos a `#71717A` (3,5:1, WCAG 1.4.11).
   - 202 pruebas, 17 de 17 mutantes, 31 de 31 comprobaciones en Chromium. `npm run lint` necesita internet para bajar ESLint 9; con ESLint 10 local, sin errores.
 
+- **13-12-2026 · OCR real en «Foto / Escaneo» (Tesseract.js v5, español).**
+  - Cargador bajo demanda en `js/respuesta/procesadores.js` (`crearCargadorTesseract`): primero `vendor/tesseract/` si está instalado; si no, el CDN jsDelivr (GitHub Pages). Una sola carga y un solo worker reutilizado; límite de 90 s; si falla, se olvida la promesa y se puede reintentar. Progreso en pantalla («Descargando el idioma español (solo la primera vez)…», «Escaneando texto…»). El texto pasa por la normalización y RN5.
+  - Solo `js/respuesta/navegador.js` toca el DOM y la red (insertar el `<script>` con `crossorigin` para que el service worker pueda guardarlo, y elegir la fuente).
+  - CSP en `index.html` y Nginx: `cdn.jsdelivr.net` y `tessdata.projectnaptha.com`. Service worker v10.
+  - 230 pruebas (12 nuevas con un Tesseract falso, sin internet), 19 de 19 mutantes, 32 de 32 comprobaciones en Chromium (CDN interceptado: caído y luego con un Tesseract falso con CORS).
+  - Falta: probar una foto real en GitHub Pages; actualizar en `docs/arquitectura.md` la decisión «OCR desde `vendor/tesseract/`, CDN descartado».
+
 ## Pendiente
 
 - Tareas 10 y 11 de la retroalimentación del cliente (backlog sugerido en `docs/tareas-retroalimentacion-cliente.md`): solo si el cliente las aprueba, y la 10 necesita aprobar antes la RN8.
